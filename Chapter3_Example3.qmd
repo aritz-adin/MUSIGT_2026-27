@@ -29,7 +29,6 @@ In this example we will:
 
 - Predict the **maximum temperature** (primary variable) in Navarre on 6 February 2010 using the **minimum temperature** (secondary variable) recorded at the same weather stations.
 - Compare **ordinary kriging** and **ordinary co-kriging** using prediction maps, their standard errors and cross-validation.
-- Learn how to compare both methods **fairly**.
 
 ::: {.callout-tip title="R script"}
 You can download the R script with all the code of this example and follow it step by step in RStudio:
@@ -110,8 +109,6 @@ tm_shape(Navarra) + tm_borders(lwd=1.5) +
   tm_title("Prediction grid") +
   tm_layout(legend.position = c("left", "bottom"))
 ```
-
-- Each `tm_shape()` adds a new layer on top of the previous ones: first the boundary of Navarre, then the grid nodes and finally the stations.
 
 The prediction grid covers the whole territory, while the stations are irregularly distributed: there are more stations in the north and fewer in the south and in the Pyrenees (north-east).
 
@@ -217,7 +214,7 @@ The cross-semivariogram shows some spatial structure, but its sill (`r round(sum
 ## Co-kriging predictions
 
 ```{r}
-pred_cokrig <- predict(lmc, grid_sf, debug.level=0)
+pred_cokrig <- predict(lmc, grid_sf)
 ```
 
 # Comparison of the predictions
@@ -283,8 +280,7 @@ To compare ordinary kriging and co-kriging, both methods must use the same semiv
 
 ```{r}
 # Ordinary kriging
-cv_krig <- krige.cv(TMAX ~ 1, stations_sf, model=vgm_tmax, nfold=nrow(stations_sf),
-                    debug.level=0)
+cv_krig <- krige.cv(TMAX ~ 1, stations_sf, model=vgm_tmax, nfold=nrow(stations_sf))
 
 # Co-kriging
 cv_cokrig <- gstat.cv(lmc, nfold=nrow(stations_sf), remove.all=TRUE, debug.level=0)

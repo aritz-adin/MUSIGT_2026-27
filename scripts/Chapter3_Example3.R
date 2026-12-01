@@ -80,7 +80,7 @@ plot(v_tmax, vgm_tmax, pch = 19,
 ## -----------------------------------------------------------------------------
 ## 5) Ordinary kriging (TMAX only) and co-kriging (TMAX and TMIN)
 ## -----------------------------------------------------------------------------
-pred_krig <- krige(TMAX ~ 1, stations_sf, grid_sf, model=vgm_tmax, debug.level=0)
+pred_krig <- krige(TMAX ~ 1, stations_sf, grid_sf, model=vgm_tmax)
 
 
 ## Linear model of coregionalization
@@ -97,7 +97,7 @@ plot(v, lmc, pch = 19, col = "black",
 
 
 ## Co-kriging predictions 
-pred_cokrig <- predict(lmc, grid_sf, debug.level=0)
+pred_cokrig <- predict(lmc, grid_sf)
 
 
 ## -----------------------------------------------------------------------------
@@ -137,8 +137,7 @@ tm_shape(pred_sf) +
 ## 7) Cross validation 
 ## -----------------------------------------------------------------------------
 # Ordinary kriging
-cv_krig <- krige.cv(TMAX ~ 1, stations_sf, model=vgm_tmax, nfold=nrow(stations_sf),
-                    debug.level=0)
+cv_krig <- krige.cv(TMAX ~ 1, stations_sf, model=vgm_tmax, nfold=nrow(stations_sf))
 
 # Co-kriging
 cv_cokrig <- gstat.cv(lmc, nfold=nrow(stations_sf), remove.all=TRUE, debug.level=0)
