@@ -6,7 +6,6 @@ website:
   title: "Practical sessions with R"
   navbar:
     logo: img/LogoGrupo_eng.png
-    logo-href: "https://spatialstatisticsupna.github.io/"
     logo-alt: "Spatial Statistics group, Public University of Navarre"
     background: "#1f4e79"
     left:

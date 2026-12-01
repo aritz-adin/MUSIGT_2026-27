@@ -35,6 +35,22 @@ head(meuse_sf)
 head(river)
 
 
+## Interactive plot of the data using 'tmap' library ---------------------------
+tmap_mode("view")
+
+tm_shape(river) +
+  tm_polygons(fill = "lightblue") +
+  tm_shape(meuse_sf) +
+  tm_symbols(fill = c("lead", "zinc"),
+             fill.scale  = tm_scale_intervals(style = "quantile", n = 5,
+                                              values = "brewer.yl_or_rd"),
+             fill.legend = tm_legend(title = "ppm"),
+             fill.free = TRUE,       # each metal with its own quintiles
+             shape = 21, size = 0.6) +
+  tm_layout(panel.labels = c("Lead (Pb)", "Zinc (Zn)"),
+            legend.position = c("left", "top"))
+
+
 ## Log-transformation of lead and zinc variables -------------------------------
 par(mfrow = c(2, 2))
 hist(meuse_sf$lead, main = "Lead", xlab = "ppm", col = "grey80")
@@ -66,6 +82,8 @@ plot(v_lead, vgm_lead, pch = 19,
 ## -----------------------------------------------------------------------------
 ## 5) Direct and cross-empirical semivariograms
 ## -----------------------------------------------------------------------------
+
+## Create a 'gstat' objecto to work with both variables jointly ----------------
 g <- gstat(NULL, id = "Pb", formula = log(lead) ~ 1, data = meuse_sf)
 g <- gstat(g,    id = "Zn", formula = log(zinc) ~ 1, data = meuse_sf)
 g

@@ -37,6 +37,7 @@ You can download the R script with all the code of this example and follow it st
 library(dplyr)
 library(gstat)
 library(sf)
+library(tmap)
 ```
 
 # Description of the data
@@ -104,6 +105,26 @@ draw_map("zinc", "Zinc (Zn)")
 
 Both maps show the same pattern: higher concentrations near the river and lower concentrations further away from it.
 
+```{r}
+#| echo: false
+#| include: false
+
+# Interactive plot of the data using 'tmap' library
+tmap_mode("view")
+
+tm_shape(river) +
+  tm_polygons(fill = "lightblue") +
+  tm_shape(meuse_sf) +
+  tm_symbols(fill = c("lead", "zinc"),
+             fill.scale  = tm_scale_intervals(style = "quantile", n = 5,
+                                              values = "brewer.yl_or_rd"),
+             fill.legend = tm_legend(title = "ppm"),
+             fill.free = TRUE,       # each metal with its own quintiles
+             shape = 21, size = 0.6) +
+  tm_layout(panel.labels = c("Lead (Pb)", "Zinc (Zn)"),
+            legend.position = c("left", "top"))
+```
+
 ## Log transformation of lead and zinc variables  {.unnumbered}
 
 Heavy metal concentrations usually have very **right-skewed** distributions: many low values and a few very high ones.
@@ -132,7 +153,7 @@ Predictions obtained on the log scale must be back-transformed with `exp()`. Thi
 
 # Semivariogram of the primary variable
 
-Before working with both variables, we analyse the primary variable (lead) on its own, as in Chapter 1.
+Before working with both variables, we analyse the primary variable (lead) on its own.
 
 ## Empirical semivariogram
 
@@ -238,7 +259,7 @@ When `variogram()` is applied to an object with two variables, `gstat` computes 
 v <- variogram(g)
 ```
 
-| `id` | Semivariogram | Notation |
+| `id` | Empiricial semivariogram | Notation |
 |---|---|---|
 | `Pb` | Direct semivariogram of lead | $\hat\gamma_{11}(h)$ |
 | `Zn` | Direct semivariogram of zinc | $\hat\gamma_{22}(h)$ |
@@ -382,5 +403,7 @@ plot(v, lmc, pch = 19, col = "black",
 **Interpretation:**
 
 - The cross-semivariogram between lead and organic matter **is structured**: it increases with distance and levels off, so there is a spatial correlation between both variables.
-- However, this correlation is **considerably weaker** than with zinc (@tbl-comparison): the sill of the cross-semivariogram is much lower ($0.23$ vs. $0.59$), and the correlation at the same sampling points is also lower ($0.53$ vs. $0.97$). For the nugget effect component, the cross-semivariogram sill is almost zero: at very short distances, the variations of both variables are practically independent.
+However, this correlation is considerably weaker than with zinc (Table 1): the correlation at the same sampling points is much lower (0.53 vs. 0.97)
+
+- However, this correlation is **considerably weaker** than with zinc (@tbl-comparison): the correlation at the same sampling points is much lower ($0.53$ vs. $0.97$).
 - **Conclusion for co-kriging:** zinc is a much better secondary variable to predict lead. Organic matter could provide some information, but less.

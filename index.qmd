@@ -1,5 +1,5 @@
 ---
-title: "Ejercicios con R"
+title: "Practical sessions with R"
 ---
 
 ```{r child="README.qmd"}
