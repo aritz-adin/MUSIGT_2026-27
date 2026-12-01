@@ -4265,20 +4265,21 @@ window.Quarto = {
   <ul class="collapse">
   <li><a href="#simulating-the-typical-situation-of-co-kriging" id="toc-simulating-the-typical-situation-of-co-kriging" class="nav-link" data-scroll-target="#simulating-the-typical-situation-of-co-kriging">Simulating the typical situation of co-kriging</a></li>
   </ul></li>
-  <li><a href="#ordinary-kriging-lead-only" id="toc-ordinary-kriging-lead-only" class="nav-link" data-scroll-target="#ordinary-kriging-lead-only"><span class="header-section-number">4</span> Ordinary kriging (lead only)</a>
+  <li><a href="#ordinary-kriging-lead-only" id="toc-ordinary-kriging-lead-only" class="nav-link" data-scroll-target="#ordinary-kriging-lead-only"><span class="header-section-number">4</span> Ordinary kriging (lead only)</a></li>
+  <li><a href="#ordinary-co-kriging-lead-and-zinc" id="toc-ordinary-co-kriging-lead-and-zinc" class="nav-link" data-scroll-target="#ordinary-co-kriging-lead-and-zinc"><span class="header-section-number">5</span> Ordinary co-kriging (lead and zinc)</a>
   <ul class="collapse">
-  <li><a href="#direct-and-cross-empirical-semivariograms" id="toc-direct-and-cross-empirical-semivariograms" class="nav-link" data-scroll-target="#direct-and-cross-empirical-semivariograms"><span class="header-section-number">4.1</span> Direct and cross empirical semivariograms</a></li>
-  <li><a href="#linear-model-of-coregionalization" id="toc-linear-model-of-coregionalization" class="nav-link" data-scroll-target="#linear-model-of-coregionalization"><span class="header-section-number">4.2</span> Linear model of coregionalization</a></li>
-  <li><a href="#co-kriging-predictions" id="toc-co-kriging-predictions" class="nav-link" data-scroll-target="#co-kriging-predictions"><span class="header-section-number">4.3</span> Co-kriging predictions</a></li>
+  <li><a href="#direct-and-cross-empirical-semivariograms" id="toc-direct-and-cross-empirical-semivariograms" class="nav-link" data-scroll-target="#direct-and-cross-empirical-semivariograms"><span class="header-section-number">5.1</span> Direct and cross empirical semivariograms</a></li>
+  <li><a href="#linear-model-of-coregionalization" id="toc-linear-model-of-coregionalization" class="nav-link" data-scroll-target="#linear-model-of-coregionalization"><span class="header-section-number">5.2</span> Linear model of coregionalization</a></li>
+  <li><a href="#co-kriging-predictions" id="toc-co-kriging-predictions" class="nav-link" data-scroll-target="#co-kriging-predictions"><span class="header-section-number">5.3</span> Co-kriging predictions</a></li>
   </ul></li>
-  <li><a href="#comparison-of-the-predictions" id="toc-comparison-of-the-predictions" class="nav-link" data-scroll-target="#comparison-of-the-predictions"><span class="header-section-number">5</span> Comparison of the predictions</a>
+  <li><a href="#comparison-of-the-predictions" id="toc-comparison-of-the-predictions" class="nav-link" data-scroll-target="#comparison-of-the-predictions"><span class="header-section-number">6</span> Comparison of the predictions</a>
   <ul class="collapse">
   <li><a href="#predictions" id="toc-predictions" class="nav-link" data-scroll-target="#predictions">Predictions</a></li>
   <li><a href="#standard-errors" id="toc-standard-errors" class="nav-link" data-scroll-target="#standard-errors">Standard errors</a></li>
   </ul></li>
-  <li><a href="#cross-validation" id="toc-cross-validation" class="nav-link" data-scroll-target="#cross-validation"><span class="header-section-number">6</span> Cross-validation</a></li>
-  <li><a href="#summary-of-the-workflow" id="toc-summary-of-the-workflow" class="nav-link" data-scroll-target="#summary-of-the-workflow"><span class="header-section-number">7</span> Summary of the workflow</a></li>
-  <li><a href="#exercise" id="toc-exercise" class="nav-link" data-scroll-target="#exercise"><span class="header-section-number">8</span> Exercise</a>
+  <li><a href="#cross-validation" id="toc-cross-validation" class="nav-link" data-scroll-target="#cross-validation"><span class="header-section-number">7</span> Cross-validation</a></li>
+  <li><a href="#summary-of-the-workflow" id="toc-summary-of-the-workflow" class="nav-link" data-scroll-target="#summary-of-the-workflow"><span class="header-section-number">8</span> Summary of the workflow</a></li>
+  <li><a href="#exercise" id="toc-exercise" class="nav-link" data-scroll-target="#exercise"><span class="header-section-number">9</span> Exercise</a>
   <ul class="collapse">
   <li><a href="#solution" id="toc-solution" class="nav-link" data-scroll-target="#solution">Solution</a></li>
   </ul></li>
@@ -4337,7 +4338,7 @@ window.Quarto = {
 </div>
 <div class="callout-body-container callout-body">
 <p>You can download the R script with all the code of this example and follow it step by step in RStudio:</p>
-<p><a href="#dnldts47005" onclick="fetch(&#39;data:text/plain;base64,IyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyMgMSkgT2JqZWN0aXZlczoKIyMgICAgLSBQcmVkaWN0IHRoZSBjb25jZW50cmF0aW9uIG9mIGxlYWQgKHByaW1hcnkgdmFyaWFibGUpIGluIHRoZSBNZXVzZQojIyAgICAgIHN0dWR5IGFyZWEgdXNpbmcgemluYyAoc2Vjb25kYXJ5IHZhcmlhYmxlKSwgaW4gdGhlIHR5cGljYWwgc2l0dWF0aW9uCiMjICAgICAgd2hlcmUgdGhlIHNlY29uZGFyeSB2YXJpYWJsZSBoYXMgYmVlbiBvYnNlcnZlZCBhdCBtYW55IG1vcmUgbG9jYXRpb25zCiMjICAgICAgdGhhbiB0aGUgcHJpbWFyeSB2YXJpYWJsZS4KIyMgICAgLSBDb21wYXJlIG9yZGluYXJ5IGtyaWdpbmcgKGxlYWQgb25seSkgYW5kIG9yZGluYXJ5IGNvLWtyaWdpbmcgKGxlYWQgYW5kCiMjICAgICAgemluYykgdXNpbmcgcHJlZGljdGlvbiBtYXBzLCB0aGVpciBzdGFuZGFyZCBlcnJvcnMgYW5kIGNyb3NzLXZhbGlkYXRpb24uCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIyAyKSBQYWNrYWdlcwojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpsaWJyYXJ5KGRwbHlyKQpsaWJyYXJ5KGdzdGF0KQpsaWJyYXJ5KHNmKQpsaWJyYXJ5KHRtYXApCgoKIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyMgMykgRGVzY3JpcHRpb24gb2YgdGhlIGRhdGEKIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KZGF0YShtZXVzZSwgcGFja2FnZT0ic3AiKSAgICAgICAgICMgc29pbCBzYW1wbGVzCmRhdGEobWV1c2UuZ3JpZCwgcGFja2FnZT0ic3AiKSAgICAjIHByZWRpY3Rpb24gZ3JpZAoKbWV1c2Vfc2YgPC0gbWV1c2UgfD4KICBhc190aWJibGUoKSB8PgogIHN0X2FzX3NmKGNvb3Jkcz1jKCJ4IiwieSIpLCBjcnM9Mjg5OTIpCgpncmlkX3NmIDwtIG1ldXNlLmdyaWQgfD4KICBhc190aWJibGUoKSB8PgogIHN0X2FzX3NmKGNvb3Jkcz1jKCJ4IiwieSIpLCBjcnM9Mjg5OTIpCgoKIyMgU2VsZWN0IGEgcmFuZG9tIHN1YnNldCBvZiA1MCBzYW1wbGVzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0Kc2V0LnNlZWQoMTIzKQppZHggPC0gc2FtcGxlKG5yb3cobWV1c2Vfc2YpLCA1MCkKCmxlYWRfc2YgPC0gbWV1c2Vfc2YgfD4gc2xpY2UoaWR4KSAgICMgcHJpbWFyeSB2YXJpYWJsZTogNTAgc2FtcGxlcwp6aW5jX3NmIDwtIG1ldXNlX3NmICAgICAgICAgICAgICAgICAjIHNlY29uZGFyeSB2YXJpYWJsZTogMTU1IHNhbXBsZXMKCgojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIyA0KSBPcmRpbmFyeSBrcmlnaW5nIChsZWFkIG9ubHkpCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCnZfbGVhZCA8LSB2YXJpb2dyYW0obG9nKGxlYWQpIH4gMSwgbGVhZF9zZikKdmdtX2xlYWQgPC0gZml0LnZhcmlvZ3JhbSh2X2xlYWQsIG1vZGVsPXZnbShwc2lsbD0wLjUsIG1vZGVsPSJTcGgiLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHJhbmdlPTEwMDAsIG51Z2dldD0wLjA1KSkKdmdtX2xlYWQKCnByZWRfa3JpZyA8LSBrcmlnZShsb2cobGVhZCkgfiAxLCBsZWFkX3NmLCBncmlkX3NmLCBtb2RlbD12Z21fbGVhZCwKICAgICAgICAgICAgICAgICAgIGRlYnVnLmxldmVsPTApCmhlYWQocHJlZF9rcmlnKQoKCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMjIDUpIE9yZGluYXJ5IGNvLWtyaWdpbmcgKGxlYWQgYW5kIHppbmMpCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMjIERpcmVjdCBhbmQgY3Jvc3MgZW1waXJpY2FsIHNlbWl2YXJpb2dyYW1zIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCmcgPC0gZ3N0YXQoTlVMTCwgaWQgPSAiUGIiLCBmb3JtdWxhID0gbG9nKGxlYWQpIH4gMSwgZGF0YSA9IGxlYWRfc2YpCmcgPC0gZ3N0YXQoZywgICAgaWQgPSAiWm4iLCBmb3JtdWxhID0gbG9nKHppbmMpIH4gMSwgZGF0YSA9IHppbmNfc2YpCgp2IDwtIHZhcmlvZ3JhbShnKQp2IHw+IGZpbHRlcihkaXN0PT0wKQoKdiA8LSB2IHw+IGZpbHRlcihkaXN0PjApCgoKIyMgTGluZWFyIG1vZGVsIG9mIGNvcmVnaW9uYWxpemF0aW9uIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KbG1jIDwtIGZpdC5sbWModiwgZywgbW9kZWw9dmdtX2xlYWQpCmxtYyRtb2RlbAoKCiMjIFBsb3Qgb2YgdGhlIGZpdHRlZCBtb2RlbCAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCnBsb3QodiwgbG1jLCBwY2ggPSAxOSwgY29sID0gImJsYWNrIiwKICAgICB4bGFiID0gIkRpc3RhbmNlIChtKSIsIHlsYWIgPSAiU2VtaXZhcmlhbmNlIiwKICAgICBzY2FsZXMgPSBsaXN0KGFsdGVybmF0aW5nID0gMSwgdGNrID0gYygxLCAwKSkpCgoKIyMgQ28ta3JpZ2luZyBwcmVkaWN0aW9ucyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KcHJlZF9jb2tyaWcgPC0gcHJlZGljdChsbWMsIGdyaWRfc2YsIGRlYnVnLmxldmVsPTApCmhlYWQocHJlZF9jb2tyaWcpCgoKIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyMgNikgQ29tcGFyaXNvbiBvZiB0aGUgcHJlZGljdGlvbnMKIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KIyMgSW50ZXJhY3RpdmUgbWFwcyBvZiBwcmVkaWN0aW9ucyBhbmQgc3RhbmRhcmQgZXJyb3JzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KcHJlZF9zZiA8LSBncmlkX3NmIHw+CiAgbXV0YXRlKGtyaWdfcHJlZCAgID0gcHJlZF9rcmlnJHZhcjEucHJlZCwKICAgICAgICAga3JpZ19zZCAgICAgPSBzcXJ0KHByZWRfa3JpZyR2YXIxLnZhciksCiAgICAgICAgIGNva3JpZ19wcmVkID0gcHJlZF9jb2tyaWckUGIucHJlZCwKICAgICAgICAgY29rcmlnX3NkICAgPSBzcXJ0KHByZWRfY29rcmlnJFBiLnZhcikpIHw+CiAgc3RfYnVmZmVyKGRpc3Q9MjAsIGVuZENhcFN0eWxlPSJTUVVBUkUiKQoKTWFwLnByZWQgPC0gdG1fc2hhcGUocHJlZF9zZikgKwogIHRtX3BvbHlnb25zKGZpbGwgPSBjKCJrcmlnX3ByZWQiLCAiY29rcmlnX3ByZWQiKSwKICAgICAgICAgICAgICBmaWxsLnNjYWxlICA9IHRtX3NjYWxlX2NvbnRpbnVvdXModmFsdWVzID0gImJyZXdlci55bF9vcl9yZCIpLAogICAgICAgICAgICAgIGZpbGwubGVnZW5kID0gdG1fbGVnZW5kKHRpdGxlID0gImxvZyhsZWFkKSIpLAogICAgICAgICAgICAgIGZpbGwuZnJlZSA9IEZBTFNFLCAgICAjIGNvbW1vbiBjb2xvdXIgc2NhbGUKICAgICAgICAgICAgICBjb2wgPSBOVUxMLCAgICAgICAgICAgIyBubyBjZWxsIGJvcmRlcnMKICAgICAgICAgICAgICBwb3B1cC52YXJzID0gYygiS3JpZ2luZyIgICAgPSAia3JpZ19wcmVkIiwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiQ28ta3JpZ2luZyIgPSAiY29rcmlnX3ByZWQiKSkgKwogIHRtX2ZhY2V0c193cmFwKG5yb3c9MSwgc3luYz1UUlVFKSArCiAgdG1fc2hhcGUobGVhZF9zZikgKyB0bV9kb3RzKGZpbGw9ImJsYWNrIiwgc2l6ZT0wLjQpICsKICB0bV9iYXNlbWFwKCJPcGVuU3RyZWV0TWFwIikgKwogIHRtX2xheW91dChwYW5lbC5sYWJlbHMgPSBjKCJPcmRpbmFyeSBrcmlnaW5nIiwgIkNvLWtyaWdpbmciKSkgKyAKICB0bV92aWV3KHVzZV9XZWJHTCA9IEZBTFNFKQoKTWFwLnNkIDwtIHRtX3NoYXBlKHByZWRfc2YpICsKICB0bV9wb2x5Z29ucyhmaWxsID0gYygia3JpZ19zZCIsICJjb2tyaWdfc2QiKSwKICAgICAgICAgICAgICBmaWxsLnNjYWxlICA9IHRtX3NjYWxlX2NvbnRpbnVvdXModmFsdWVzID0gImJyZXdlci5ibHVlcyIpLAogICAgICAgICAgICAgIGZpbGwubGVnZW5kID0gdG1fbGVnZW5kKHRpdGxlID0gIlNEIChsb2cgc2NhbGUpIiksCiAgICAgICAgICAgICAgZmlsbC5mcmVlID0gRkFMU0UsICAgICMgY29tbW9uIGNvbG91ciBzY2FsZQogICAgICAgICAgICAgIGNvbCA9IE5VTEwsICAgICAgICAgICAjIG5vIGNlbGwgYm9yZGVycwogICAgICAgICAgICAgIHBvcHVwLnZhcnMgPSBjKCJLcmlnaW5nIFNFIiAgICA9ICJrcmlnX3NkIiwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiQ28ta3JpZ2luZyBTRSIgPSAiY29rcmlnX3NkIikpICsKICB0bV9mYWNldHNfd3JhcChucm93PTEsIHN5bmM9VFJVRSkgKwogIHRtX3NoYXBlKGxlYWRfc2YpICsgdG1fZG90cyhmaWxsPSJibGFjayIsIHNpemU9MC40KSArCiAgdG1fc2hhcGUobWV1c2Vfc2YgfD4gc2xpY2UoLWlkeCkpICsgdG1fZG90cyhmaWxsPSJncmV5NDAiLCBzaXplPTAuMykgKyAKICB0bV9iYXNlbWFwKCJPcGVuU3RyZWV0TWFwIikgKwogIHRtX2xheW91dChwYW5lbC5sYWJlbHMgPSBjKCJPcmRpbmFyeSBrcmlnaW5nIiwgIkNvLWtyaWdpbmciKSkgKyAKICB0bV92aWV3KHVzZV9XZWJHTCA9IEZBTFNFKQoKdG1hcF9tb2RlKCJ2aWV3IikKcHJpbnQoTWFwLnByZWQpCnByaW50KE1hcC5zZCkKCgojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIyA3KSBDcm9zcy12YWxpZGF0aW9uCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgT3JkaW5hcnkga3JpZ2luZwpjdl9rcmlnIDwtIGtyaWdlLmN2KGxvZyhsZWFkKSB+IDEsIGxlYWRfc2YsIG1vZGVsPXZnbV9sZWFkLCBuZm9sZD1ucm93KGxlYWRfc2YpLAogICAgICAgICAgICAgICAgICAgIGRlYnVnLmxldmVsPTApCgojIENvLWtyaWdpbmcKY3ZfY29rcmlnIDwtIGdzdGF0LmN2KGxtYywgbmZvbGQ9bnJvdyhsZWFkX3NmKSwgcmVtb3ZlLmFsbD1UUlVFLCBkZWJ1Zy5sZXZlbD0wKQoKY3ZfcmVzdWx0cyA8LSBkYXRhLmZyYW1lKAogIE1ldGhvZCA9IGMoIk9yZGluYXJ5IGtyaWdpbmciLCAiQ28ta3JpZ2luZyIpLAogIE1BRSAgICA9IGMobWVhbihhYnMoY3Zfa3JpZyRyZXNpZHVhbCkpLCBtZWFuKGFicyhjdl9jb2tyaWckcmVzaWR1YWwpKSksCiAgUk1TRSAgID0gYyhzcXJ0KG1lYW4oY3Zfa3JpZyRyZXNpZHVhbF4yKSksIHNxcnQobWVhbihjdl9jb2tyaWckcmVzaWR1YWxeMikpKQopCgpjdl9yZXN1bHRzIHw+IAogIG11dGF0ZShNQUUgPSByb3VuZChNQUUsIDMpLAogICAgICAgICBSTVNFID0gcm91bmQoUk1TRSwgMykpCg==&#39;).then(res =&gt; res.blob()).then(blob =&gt; {
+<p><a href="#dnldts9004" onclick="fetch(&#39;data:text/plain;base64,IyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCiMjIDEpIE9iamVjdGl2ZXM6DQojIyAgICAtIFByZWRpY3QgdGhlIGNvbmNlbnRyYXRpb24gb2YgbGVhZCAocHJpbWFyeSB2YXJpYWJsZSkgaW4gdGhlIE1ldXNlDQojIyAgICAgIHN0dWR5IGFyZWEgdXNpbmcgemluYyAoc2Vjb25kYXJ5IHZhcmlhYmxlKSwgaW4gdGhlIHR5cGljYWwgc2l0dWF0aW9uDQojIyAgICAgIHdoZXJlIHRoZSBzZWNvbmRhcnkgdmFyaWFibGUgaGFzIGJlZW4gb2JzZXJ2ZWQgYXQgbWFueSBtb3JlIGxvY2F0aW9ucw0KIyMgICAgICB0aGFuIHRoZSBwcmltYXJ5IHZhcmlhYmxlLg0KIyMgICAgLSBDb21wYXJlIG9yZGluYXJ5IGtyaWdpbmcgKGxlYWQgb25seSkgYW5kIG9yZGluYXJ5IGNvLWtyaWdpbmcgKGxlYWQgYW5kDQojIyAgICAgIHppbmMpIHVzaW5nIHByZWRpY3Rpb24gbWFwcywgdGhlaXIgc3RhbmRhcmQgZXJyb3JzIGFuZCBjcm9zcy12YWxpZGF0aW9uLg0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCg0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCiMjIDIpIFBhY2thZ2VzDQojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KbGlicmFyeShkcGx5cikNCmxpYnJhcnkoZ3N0YXQpDQpsaWJyYXJ5KHNmKQ0KbGlicmFyeSh0bWFwKQ0KDQoNCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQojIyAzKSBEZXNjcmlwdGlvbiBvZiB0aGUgZGF0YQ0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCmRhdGEobWV1c2UsIHBhY2thZ2U9InNwIikgICAgICAgICAjIHNvaWwgc2FtcGxlcw0KZGF0YShtZXVzZS5ncmlkLCBwYWNrYWdlPSJzcCIpICAgICMgcHJlZGljdGlvbiBncmlkDQoNCm1ldXNlX3NmIDwtIG1ldXNlIHw+DQogIGFzX3RpYmJsZSgpIHw+DQogIHN0X2FzX3NmKGNvb3Jkcz1jKCJ4IiwieSIpLCBjcnM9Mjg5OTIpDQoNCmdyaWRfc2YgPC0gbWV1c2UuZ3JpZCB8Pg0KICBhc190aWJibGUoKSB8Pg0KICBzdF9hc19zZihjb29yZHM9YygieCIsInkiKSwgY3JzPTI4OTkyKQ0KDQoNCiMjIFNlbGVjdCBhIHJhbmRvbSBzdWJzZXQgb2YgNTAgc2FtcGxlcyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQpzZXQuc2VlZCgxMjMpDQppZHggPC0gc2FtcGxlKG5yb3cobWV1c2Vfc2YpLCA1MCkNCg0KbGVhZF9zZiA8LSBtZXVzZV9zZiB8PiBzbGljZShpZHgpICAgIyBwcmltYXJ5IHZhcmlhYmxlOiA1MCBzYW1wbGVzDQp6aW5jX3NmIDwtIG1ldXNlX3NmICAgICAgICAgICAgICAgICAjIHNlY29uZGFyeSB2YXJpYWJsZTogMTU1IHNhbXBsZXMNCg0KDQojIyBTYW1wbGluZyBsb2NhdGlvbnMgb2YgbGVhZCBhbmQgemluYyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KcGFyKG1hciA9IGMoMC41LCAwLjUsIDAuNSwgMC41KSkNCnBsb3Qoc3RfZ2VvbWV0cnkoZ3JpZF9zZiksIHBjaCA9IDE1LCBjZXggPSAwLjMsIGNvbCA9ICJncmV5OTAiKQ0KcGxvdChzdF9nZW9tZXRyeShtZXVzZV9zZiB8PiBzbGljZSgtaWR4KSksIHBjaCA9IDMsIGNleCA9IDAuNywgY29sID0gImdyZXkyMCIsIGFkZCA9IFRSVUUpDQpwbG90KHN0X2dlb21ldHJ5KGxlYWRfc2YpLCBwY2ggPSAyNCwgY2V4ID0gMSwgYmcgPSAiYmxhY2siLCBjb2wgPSAid2hpdGUiLCBhZGQgPSBUUlVFKQ0KbGVnZW5kKCJib3R0b21yaWdodCIsIGxlZ2VuZCA9IGMoIlBiIGFuZCBabiBvYnNlcnZlZCIsICJPbmx5IFpuIG9ic2VydmVkIiksDQogICAgICAgcGNoID0gYygyNCwgMyksIHB0LmJnID0gYygiYmxhY2siLCBOQSksIGNvbCA9IGMoImJsYWNrIiwgImdyZXkyMCIpLCBidHkgPSAibiIpDQoNCg0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCiMjIDQpIE9yZGluYXJ5IGtyaWdpbmcgKGxlYWQgb25seSkNCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQp2X2xlYWQgPC0gdmFyaW9ncmFtKGxvZyhsZWFkKSB+IDEsIGxlYWRfc2YpDQp2Z21fbGVhZCA8LSBmaXQudmFyaW9ncmFtKHZfbGVhZCwgbW9kZWw9dmdtKHBzaWxsPTAuNSwgbW9kZWw9IlNwaCIsDQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHJhbmdlPTEwMDAsIG51Z2dldD0wLjA1KSkNCnZnbV9sZWFkDQoNCnByZWRfa3JpZyA8LSBrcmlnZShsb2cobGVhZCkgfiAxLCBsZWFkX3NmLCBncmlkX3NmLCBtb2RlbD12Z21fbGVhZCwNCiAgICAgICAgICAgICAgICAgICBkZWJ1Zy5sZXZlbD0wKQ0KaGVhZChwcmVkX2tyaWcpDQoNCg0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCiMjIDUpIE9yZGluYXJ5IGNvLWtyaWdpbmcgKGxlYWQgYW5kIHppbmMpDQojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KDQojIyBEaXJlY3QgYW5kIGNyb3NzIGVtcGlyaWNhbCBzZW1pdmFyaW9ncmFtcyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KZyA8LSBnc3RhdChOVUxMLCBpZCA9ICJQYiIsIGZvcm11bGEgPSBsb2cobGVhZCkgfiAxLCBkYXRhID0gbGVhZF9zZikNCmcgPC0gZ3N0YXQoZywgICAgaWQgPSAiWm4iLCBmb3JtdWxhID0gbG9nKHppbmMpIH4gMSwgZGF0YSA9IHppbmNfc2YpDQoNCnYgPC0gdmFyaW9ncmFtKGcpDQp2IHw+IGZpbHRlcihkaXN0PT0wKQ0KDQp2IDwtIHYgfD4gZmlsdGVyKGRpc3Q+MCkNCg0KDQojIyBMaW5lYXIgbW9kZWwgb2YgY29yZWdpb25hbGl6YXRpb24gLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KbG1jIDwtIGZpdC5sbWModiwgZywgbW9kZWw9dmdtX2xlYWQpDQpsbWMkbW9kZWwNCg0KDQojIyBQbG90IG9mIHRoZSBmaXR0ZWQgbW9kZWwgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KcGxvdCh2LCBsbWMsIHBjaCA9IDE5LCBjb2wgPSAiYmxhY2siLA0KICAgICB4bGFiID0gIkRpc3RhbmNlIChtKSIsIHlsYWIgPSAiU2VtaXZhcmlhbmNlIiwNCiAgICAgc2NhbGVzID0gbGlzdChhbHRlcm5hdGluZyA9IDEsIHRjayA9IGMoMSwgMCkpKQ0KDQoNCiMjIENvLWtyaWdpbmcgcHJlZGljdGlvbnMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQpwcmVkX2Nva3JpZyA8LSBwcmVkaWN0KGxtYywgZ3JpZF9zZiwgZGVidWcubGV2ZWw9MCkNCmhlYWQocHJlZF9jb2tyaWcpDQoNCg0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCiMjIDYpIENvbXBhcmlzb24gb2YgdGhlIHByZWRpY3Rpb25zDQojIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KDQojIyBJbnRlcmFjdGl2ZSBtYXBzIG9mIHByZWRpY3Rpb25zIGFuZCBzdGFuZGFyZCBlcnJvcnMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQ0KcHJlZF9zZiA8LSBncmlkX3NmIHw+DQogIG11dGF0ZShrcmlnX3ByZWQgICA9IHByZWRfa3JpZyR2YXIxLnByZWQsDQogICAgICAgICBrcmlnX3NkICAgICA9IHNxcnQocHJlZF9rcmlnJHZhcjEudmFyKSwNCiAgICAgICAgIGNva3JpZ19wcmVkID0gcHJlZF9jb2tyaWckUGIucHJlZCwNCiAgICAgICAgIGNva3JpZ19zZCAgID0gc3FydChwcmVkX2Nva3JpZyRQYi52YXIpKSB8Pg0KICBzdF9idWZmZXIoZGlzdD0yMCwgZW5kQ2FwU3R5bGU9IlNRVUFSRSIpDQoNCk1hcC5wcmVkIDwtIHRtX3NoYXBlKHByZWRfc2YpICsNCiAgdG1fcG9seWdvbnMoZmlsbCA9IGMoImtyaWdfcHJlZCIsICJjb2tyaWdfcHJlZCIpLA0KICAgICAgICAgICAgICBmaWxsLnNjYWxlICA9IHRtX3NjYWxlX2NvbnRpbnVvdXModmFsdWVzID0gImJyZXdlci55bF9vcl9yZCIpLA0KICAgICAgICAgICAgICBmaWxsLmxlZ2VuZCA9IHRtX2xlZ2VuZCh0aXRsZSA9ICJsb2cobGVhZCkiLCByZXZlcnNlID0gVFJVRSksDQogICAgICAgICAgICAgIGZpbGwuZnJlZSA9IEZBTFNFLCAgICAjIGNvbW1vbiBjb2xvdXIgc2NhbGUNCiAgICAgICAgICAgICAgY29sID0gTlVMTCwgICAgICAgICAgICMgbm8gY2VsbCBib3JkZXJzDQogICAgICAgICAgICAgIHBvcHVwLnZhcnMgPSBjKCJLcmlnaW5nIiAgICA9ICJrcmlnX3ByZWQiLA0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiQ28ta3JpZ2luZyIgPSAiY29rcmlnX3ByZWQiKSkgKw0KICB0bV9mYWNldHNfd3JhcChucm93PTEsIHN5bmM9VFJVRSkgKw0KICB0bV9zaGFwZShsZWFkX3NmKSArIHRtX2RvdHMoZmlsbD0iYmxhY2siLCBzaXplPTAuNCkgKw0KICB0bV9iYXNlbWFwKCJPcGVuU3RyZWV0TWFwIikgKw0KICB0bV9sYXlvdXQocGFuZWwubGFiZWxzID0gYygiT3JkaW5hcnkga3JpZ2luZyIsICJDby1rcmlnaW5nIikpICsgDQogIHRtX3ZpZXcodXNlX1dlYkdMID0gRkFMU0UpDQoNCk1hcC5zZCA8LSB0bV9zaGFwZShwcmVkX3NmKSArDQogIHRtX3BvbHlnb25zKGZpbGwgPSBjKCJrcmlnX3NkIiwgImNva3JpZ19zZCIpLA0KICAgICAgICAgICAgICBmaWxsLnNjYWxlICA9IHRtX3NjYWxlX2NvbnRpbnVvdXModmFsdWVzID0gImJyZXdlci5ibHVlcyIpLA0KICAgICAgICAgICAgICBmaWxsLmxlZ2VuZCA9IHRtX2xlZ2VuZCh0aXRsZSA9ICJTRCAobG9nIHNjYWxlKSIsIHJldmVyc2UgPSBUUlVFKSwNCiAgICAgICAgICAgICAgZmlsbC5mcmVlID0gRkFMU0UsICAgICMgY29tbW9uIGNvbG91ciBzY2FsZQ0KICAgICAgICAgICAgICBjb2wgPSBOVUxMLCAgICAgICAgICAgIyBubyBjZWxsIGJvcmRlcnMNCiAgICAgICAgICAgICAgcG9wdXAudmFycyA9IGMoIktyaWdpbmcgU0UiICAgID0gImtyaWdfc2QiLA0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAiQ28ta3JpZ2luZyBTRSIgPSAiY29rcmlnX3NkIikpICsNCiAgdG1fZmFjZXRzX3dyYXAobnJvdz0xLCBzeW5jPVRSVUUpICsNCiAgdG1fc2hhcGUobGVhZF9zZikgKyB0bV9kb3RzKGZpbGw9ImJsYWNrIiwgc2l6ZT0wLjQpICsNCiAgdG1fc2hhcGUobWV1c2Vfc2YgfD4gc2xpY2UoLWlkeCkpICsgdG1fZG90cyhmaWxsPSJncmV5NDAiLCBzaXplPTAuMykgKyANCiAgdG1fYmFzZW1hcCgiT3BlblN0cmVldE1hcCIpICsNCiAgdG1fbGF5b3V0KHBhbmVsLmxhYmVscyA9IGMoIk9yZGluYXJ5IGtyaWdpbmciLCAiQ28ta3JpZ2luZyIpKSArIA0KICB0bV92aWV3KHVzZV9XZWJHTCA9IEZBTFNFKQ0KDQp0bWFwX21vZGUoInZpZXciKQ0KcHJpbnQoTWFwLnByZWQpDQpwcmludChNYXAuc2QpDQoNCg0KIyMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0NCiMjIDcpIENyb3NzLXZhbGlkYXRpb24NCiMjIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tDQoNCiMgT3JkaW5hcnkga3JpZ2luZw0KY3Zfa3JpZyA8LSBrcmlnZS5jdihsb2cobGVhZCkgfiAxLCBsZWFkX3NmLCBtb2RlbD12Z21fbGVhZCwgbmZvbGQ9bnJvdyhsZWFkX3NmKSwNCiAgICAgICAgICAgICAgICAgICAgZGVidWcubGV2ZWw9MCkNCg0KIyBDby1rcmlnaW5nDQpjdl9jb2tyaWcgPC0gZ3N0YXQuY3YobG1jLCBuZm9sZD1ucm93KGxlYWRfc2YpLCByZW1vdmUuYWxsPVRSVUUsIGRlYnVnLmxldmVsPTApDQoNCmN2X3Jlc3VsdHMgPC0gZGF0YS5mcmFtZSgNCiAgTWV0aG9kID0gYygiT3JkaW5hcnkga3JpZ2luZyIsICJDby1rcmlnaW5nIiksDQogIE1BRSAgICA9IGMobWVhbihhYnMoY3Zfa3JpZyRyZXNpZHVhbCkpLCBtZWFuKGFicyhjdl9jb2tyaWckcmVzaWR1YWwpKSksDQogIFJNU0UgICA9IGMoc3FydChtZWFuKGN2X2tyaWckcmVzaWR1YWxeMikpLCBzcXJ0KG1lYW4oY3ZfY29rcmlnJHJlc2lkdWFsXjIpKSkNCikNCg0KY3ZfcmVzdWx0cyB8PiANCiAgbXV0YXRlKE1BRSA9IHJvdW5kKE1BRSwgMyksDQogICAgICAgICBSTVNFID0gcm91bmQoUk1TRSwgMykpDQo=&#39;).then(res =&gt; res.blob()).then(blob =&gt; {
       const downloadURL = window.URL.createObjectURL(blob);
       const a = document.createElement(&#39;a&#39;);
       document.body.appendChild(a);
@@ -4345,7 +4346,7 @@ window.Quarto = {
       a.download = &#39;Chapter3_Example2.R&#39;; a.click();
       window.URL.revokeObjectURL(downloadURL);
       document.body.removeChild(a);
-        });"><button class="btn btn-outline-success downloadthis  " id="dnldts47005"><i class="bi bi-file-earmark-code"></i> Download the R script </button></a></p>
+        });"><button class="btn btn-outline-success downloadthis  " id="dnldts9004"><i class="bi bi-file-earmark-code"></i> Download the R script </button></a></p>
 </div>
 </div>
 </section>
@@ -4354,7 +4355,8 @@ window.Quarto = {
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(gstat)</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(sf)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tmap)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="description-of-the-data" class="level1" data-number="3">
@@ -4396,22 +4398,41 @@ window.Quarto = {
 </section>
 <section id="ordinary-kriging-lead-only" class="level1" data-number="4">
 <h1 data-number="4"><span class="header-section-number">4</span> Ordinary kriging (lead only)</h1>
-<p>First, we predict lead using only its own 50 observations, as in Chapter 2.</p>
+<p>First, we predict lead using only its own 50 observations.</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>v_lead <span class="ot">&lt;-</span> <span class="fu">variogram</span>(<span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, lead_sf)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>vgm_lead <span class="ot">&lt;-</span> <span class="fu">fit.variogram</span>(v_lead, <span class="at">model=</span><span class="fu">vgm</span>(<span class="at">psill=</span><span class="fl">0.5</span>, <span class="at">model=</span><span class="st">&quot;Sph&quot;</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                                            <span class="at">range=</span><span class="dv">1000</span>, <span class="at">nugget=</span><span class="fl">0.05</span>))</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>vgm_lead</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>v_lead</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   np       dist     gamma dir.hor dir.ver   id
+1   4   72.88988 0.1851555       0       0 var1
+2  25  153.37165 0.1835208       0       0 var1
+3  40  249.74801 0.2122805       0       0 var1
+4  40  346.71794 0.3776122       0       0 var1
+5  47  449.02448 0.3824697       0       0 var1
+6  54  543.35246 0.4606723       0       0 var1
+7  40  639.77842 0.2971439       0       0 var1
+8  46  740.45122 0.5374316       0       0 var1
+9  55  839.79758 0.5615041       0       0 var1
+10 52  938.73226 0.5639597       0       0 var1
+11 57 1034.45871 0.6369003       0       0 var1
+12 46 1139.70973 0.6309628       0       0 var1
+13 45 1234.26433 0.4497041       0       0 var1
+14 46 1332.98521 0.5596838       0       0 var1
+15 50 1435.39337 0.4869338       0       0 var1</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>vgm_lead <span class="ot">&lt;-</span> <span class="fu">fit.variogram</span>(v_lead, <span class="at">model=</span><span class="fu">vgm</span>(<span class="at">psill=</span><span class="fl">0.5</span>, <span class="at">model=</span><span class="st">&quot;Sph&quot;</span>,</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>                                            <span class="at">range=</span><span class="dv">1000</span>, <span class="at">nugget=</span><span class="fl">0.05</span>))</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>vgm_lead</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  model     psill    range
 1   Nug 0.1087297    0.000
 2   Sph 0.4630695 1141.481</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>pred_krig <span class="ot">&lt;-</span> <span class="fu">krige</span>(<span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, lead_sf, grid_sf, <span class="at">model=</span>vgm_lead)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>pred_krig <span class="ot">&lt;-</span> <span class="fu">krige</span>(<span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, lead_sf, grid_sf, <span class="at">model=</span>vgm_lead)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[using ordinary kriging]</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(pred_krig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(pred_krig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Simple feature collection with 6 features and 2 fields
 Geometry type: POINT
@@ -4454,15 +4475,18 @@ Projected CRS: Amersfoort / RD New
 </tr>
 </tbody>
 </table>
-<section id="direct-and-cross-empirical-semivariograms" class="level2" data-number="4.1">
-<h2 data-number="4.1" class="anchored" data-anchor-id="direct-and-cross-empirical-semivariograms"><span class="header-section-number">4.1</span> Direct and cross empirical semivariograms</h2>
+</section>
+<section id="ordinary-co-kriging-lead-and-zinc" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Ordinary co-kriging (lead and zinc)</h1>
+<section id="direct-and-cross-empirical-semivariograms" class="level2" data-number="5.1">
+<h2 data-number="5.1" class="anchored" data-anchor-id="direct-and-cross-empirical-semivariograms"><span class="header-section-number">5.1</span> Direct and cross empirical semivariograms</h2>
 <p>As in Example 3.1, we create a <code>gstat</code> object with both variables. Note that now each variable has <strong>its own data set</strong>: lead is taken from <code>lead_sf</code> (50 samples) and zinc from <code>zinc_sf</code> (155 samples).</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">gstat</span>(<span class="cn">NULL</span>, <span class="at">id =</span> <span class="st">&quot;Pb&quot;</span>, <span class="at">formula =</span> <span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lead_sf)</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">gstat</span>(g,    <span class="at">id =</span> <span class="st">&quot;Zn&quot;</span>, <span class="at">formula =</span> <span class="fu">log</span>(zinc) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> zinc_sf)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> <span class="fu">variogram</span>(g)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>v <span class="sc">|&gt;</span> <span class="fu">filter</span>(dist<span class="sc">==</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">gstat</span>(<span class="cn">NULL</span>, <span class="at">id =</span> <span class="st">&quot;Pb&quot;</span>, <span class="at">formula =</span> <span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> lead_sf)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">gstat</span>(g,    <span class="at">id =</span> <span class="st">&quot;Zn&quot;</span>, <span class="at">formula =</span> <span class="fu">log</span>(zinc) <span class="sc">~</span> <span class="dv">1</span>, <span class="at">data =</span> zinc_sf)</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> <span class="fu">variogram</span>(g)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>v <span class="sc">|&gt;</span> <span class="fu">filter</span>(dist<span class="sc">==</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>  np dist      gamma dir.hor dir.ver    id
 1 50    0 0.01552923       0       0 Pb.Zn</code></pre>
@@ -4482,14 +4506,14 @@ Projected CRS: Amersfoort / RD New
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> v <span class="sc">|&gt;</span> <span class="fu">filter</span>(dist<span class="sc">&gt;</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>v <span class="ot">&lt;-</span> v <span class="sc">|&gt;</span> <span class="fu">filter</span>(dist<span class="sc">&gt;</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="linear-model-of-coregionalization" class="level2" data-number="4.2">
-<h2 data-number="4.2" class="anchored" data-anchor-id="linear-model-of-coregionalization"><span class="header-section-number">4.2</span> Linear model of coregionalization</h2>
+<section id="linear-model-of-coregionalization" class="level2" data-number="5.2">
+<h2 data-number="5.2" class="anchored" data-anchor-id="linear-model-of-coregionalization"><span class="header-section-number">5.2</span> Linear model of coregionalization</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>lmc <span class="ot">&lt;-</span> <span class="fu">fit.lmc</span>(v, g, <span class="at">model=</span>vgm_lead)</span>
-<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>lmc<span class="sc">$</span>model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>lmc <span class="ot">&lt;-</span> <span class="fu">fit.lmc</span>(v, g, <span class="at">model=</span>vgm_lead)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>lmc<span class="sc">$</span>model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>$Pb
   model     psill    range
@@ -4508,9 +4532,9 @@ $Zn
 </div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(v, lmc, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">&quot;black&quot;</span>,</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">&quot;Distance (m)&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;Semivariance&quot;</span>,</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">scales =</span> <span class="fu">list</span>(<span class="at">alternating =</span> <span class="dv">1</span>, <span class="at">tck =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(v, lmc, <span class="at">pch =</span> <span class="dv">19</span>, <span class="at">col =</span> <span class="st">&quot;black&quot;</span>,</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="st">&quot;Distance (m)&quot;</span>, <span class="at">ylab =</span> <span class="st">&quot;Semivariance&quot;</span>,</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">scales =</span> <span class="fu">list</span>(<span class="at">alternating =</span> <span class="dv">1</span>, <span class="at">tck =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -4521,16 +4545,16 @@ $Zn
 </div>
 </div>
 </section>
-<section id="co-kriging-predictions" class="level2" data-number="4.3">
-<h2 data-number="4.3" class="anchored" data-anchor-id="co-kriging-predictions"><span class="header-section-number">4.3</span> Co-kriging predictions</h2>
+<section id="co-kriging-predictions" class="level2" data-number="5.3">
+<h2 data-number="5.3" class="anchored" data-anchor-id="co-kriging-predictions"><span class="header-section-number">5.3</span> Co-kriging predictions</h2>
 <p>The co-kriging predictions are computed with the function <code>predict()</code> applied to the fitted <code>gstat</code> object (unlike <code>krige()</code>, which is designed for a single variable):</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>pred_cokrig <span class="ot">&lt;-</span> <span class="fu">predict</span>(lmc, grid_sf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>pred_cokrig <span class="ot">&lt;-</span> <span class="fu">predict</span>(lmc, grid_sf)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Linear Model of Coregionalization found. Good.
 [using ordinary cokriging]</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(pred_cokrig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(pred_cokrig)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Simple feature collection with 6 features and 5 fields
 Geometry type: POINT
@@ -4586,8 +4610,8 @@ Projected CRS: Amersfoort / RD New
 <p>We are interested in the columns of the primary variable (<code>Pb.pred</code> and <code>Pb.var</code>).</p>
 </section>
 </section>
-<section id="comparison-of-the-predictions" class="level1" data-number="5">
-<h1 data-number="5"><span class="header-section-number">5</span> Comparison of the predictions</h1>
+<section id="comparison-of-the-predictions" class="level1" data-number="6">
+<h1 data-number="6"><span class="header-section-number">6</span> Comparison of the predictions</h1>
 <section id="predictions" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="predictions">Predictions</h2>
 <div class="cell">
@@ -4630,8 +4654,8 @@ Note
 <section id="standard-errors" class="level2 unnumbered">
 <h2 class="unnumbered anchored" data-anchor-id="standard-errors">Standard errors</h2>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>pred_krig<span class="sc">$</span>se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(pred_krig<span class="sc">$</span>var1.var)</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>pred_cokrig<span class="sc">$</span>se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(pred_cokrig<span class="sc">$</span>Pb.var)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>pred_krig<span class="sc">$</span>se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(pred_krig<span class="sc">$</span>var1.var)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>pred_cokrig<span class="sc">$</span>se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(pred_cokrig<span class="sc">$</span>Pb.var)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
 <div class="cell-output-display">
@@ -4661,15 +4685,15 @@ Note
 </div>
 </section>
 </section>
-<section id="cross-validation" class="level1" data-number="6">
-<h1 data-number="6"><span class="header-section-number">6</span> Cross-validation</h1>
-<p>The reduction of the standard errors is what the fitted model predicts. To check whether co-kriging actually reduces the prediction errors, we compare both methods using leave-one-out cross-validation (Chapter 2) on the 50 lead samples.</p>
+<section id="cross-validation" class="level1" data-number="7">
+<h1 data-number="7"><span class="header-section-number">7</span> Cross-validation</h1>
+<p>To check whether co-kriging actually reduces the prediction errors, we compare both methods using leave-one-out cross-validation (Chapter 2) on the 50 lead samples.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ordinary kriging</span></span>
-<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>cv_krig <span class="ot">&lt;-</span> <span class="fu">krige.cv</span>(<span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, lead_sf, <span class="at">model=</span>vgm_lead, <span class="at">nfold=</span><span class="fu">nrow</span>(lead_sf))</span>
-<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Co-kriging</span></span>
-<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a>cv_cokrig <span class="ot">&lt;-</span> <span class="fu">gstat.cv</span>(lmc, <span class="at">nfold=</span><span class="fu">nrow</span>(lead_sf), <span class="at">remove.all=</span><span class="cn">TRUE</span>, <span class="at">debug.level=</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Ordinary kriging</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>cv_krig <span class="ot">&lt;-</span> <span class="fu">krige.cv</span>(<span class="fu">log</span>(lead) <span class="sc">~</span> <span class="dv">1</span>, lead_sf, <span class="at">model=</span>vgm_lead, <span class="at">nfold=</span><span class="fu">nrow</span>(lead_sf))</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Co-kriging</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>cv_cokrig <span class="ot">&lt;-</span> <span class="fu">gstat.cv</span>(lmc, <span class="at">nfold=</span><span class="fu">nrow</span>(lead_sf), <span class="at">remove.all=</span><span class="cn">TRUE</span>, <span class="at">debug.level=</span><span class="dv">0</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-important callout-titled" title="The argument `remove.all = TRUE`">
 <div class="callout-header d-flex align-content-center">
@@ -4686,14 +4710,14 @@ Note
 </div>
 <p>Both functions return the cross-validation errors in the column <code>residual</code> (observed minus predicted value):</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>cv_results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Method =</span> <span class="fu">c</span>(<span class="st">&quot;Ordinary kriging&quot;</span>, <span class="st">&quot;Co-kriging&quot;</span>),</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">MAE    =</span> <span class="fu">c</span>(<span class="fu">mean</span>(<span class="fu">abs</span>(cv_krig<span class="sc">$</span>residual)), <span class="fu">mean</span>(<span class="fu">abs</span>(cv_cokrig<span class="sc">$</span>residual))),</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">RMSE   =</span> <span class="fu">c</span>(<span class="fu">sqrt</span>(<span class="fu">mean</span>(cv_krig<span class="sc">$</span>residual<span class="sc">^</span><span class="dv">2</span>)), <span class="fu">sqrt</span>(<span class="fu">mean</span>(cv_cokrig<span class="sc">$</span>residual<span class="sc">^</span><span class="dv">2</span>)))</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>cv_results <span class="sc">|&gt;</span> </span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MAE =</span> <span class="fu">round</span>(MAE, <span class="dv">3</span>),</span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">RMSE=</span><span class="fu">round</span>(RMSE, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>cv_results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Method =</span> <span class="fu">c</span>(<span class="st">&quot;Ordinary kriging&quot;</span>, <span class="st">&quot;Co-kriging&quot;</span>),</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">MAE    =</span> <span class="fu">c</span>(<span class="fu">mean</span>(<span class="fu">abs</span>(cv_krig<span class="sc">$</span>residual)), <span class="fu">mean</span>(<span class="fu">abs</span>(cv_cokrig<span class="sc">$</span>residual))),</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">RMSE   =</span> <span class="fu">c</span>(<span class="fu">sqrt</span>(<span class="fu">mean</span>(cv_krig<span class="sc">$</span>residual<span class="sc">^</span><span class="dv">2</span>)), <span class="fu">sqrt</span>(<span class="fu">mean</span>(cv_cokrig<span class="sc">$</span>residual<span class="sc">^</span><span class="dv">2</span>)))</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>cv_results <span class="sc">|&gt;</span> </span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">MAE =</span> <span class="fu">round</span>(MAE, <span class="dv">3</span>),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">RMSE=</span><span class="fu">round</span>(RMSE, <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>            Method   MAE  RMSE
 1 Ordinary kriging 0.450 0.560
@@ -4714,8 +4738,8 @@ Note
 </div>
 </div>
 </section>
-<section id="summary-of-the-workflow" class="level1" data-number="7">
-<h1 data-number="7"><span class="header-section-number">7</span> Summary of the workflow</h1>
+<section id="summary-of-the-workflow" class="level1" data-number="8">
+<h1 data-number="8"><span class="header-section-number">8</span> Summary of the workflow</h1>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -4758,8 +4782,8 @@ Note
 </tbody>
 </table>
 </section>
-<section id="exercise" class="level1" data-number="8">
-<h1 data-number="8"><span class="header-section-number">8</span> Exercise</h1>
+<section id="exercise" class="level1" data-number="9">
+<h1 data-number="9"><span class="header-section-number">9</span> Exercise</h1>
 <p>In the Meuse data, lead and zinc have actually been measured at the same 155 locations (co-located samples). Repeat the comparison between ordinary kriging and co-kriging using <strong>all the lead observations</strong>.</p>
 <p>Answer the following questions:</p>
 <ul>

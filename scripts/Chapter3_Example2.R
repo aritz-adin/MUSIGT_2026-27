@@ -40,6 +40,15 @@ lead_sf <- meuse_sf |> slice(idx)   # primary variable: 50 samples
 zinc_sf <- meuse_sf                 # secondary variable: 155 samples
 
 
+## Sampling locations of lead and zinc -----------------------------------------
+par(mar = c(0.5, 0.5, 0.5, 0.5))
+plot(st_geometry(grid_sf), pch = 15, cex = 0.3, col = "grey90")
+plot(st_geometry(meuse_sf |> slice(-idx)), pch = 3, cex = 0.7, col = "grey20", add = TRUE)
+plot(st_geometry(lead_sf), pch = 24, cex = 1, bg = "black", col = "white", add = TRUE)
+legend("bottomright", legend = c("Pb and Zn observed", "Only Zn observed"),
+       pch = c(24, 3), pt.bg = c("black", NA), col = c("black", "grey20"), bty = "n")
+
+
 ## -----------------------------------------------------------------------------
 ## 4) Ordinary kriging (lead only)
 ## -----------------------------------------------------------------------------
@@ -56,6 +65,7 @@ head(pred_krig)
 ## -----------------------------------------------------------------------------
 ## 5) Ordinary co-kriging (lead and zinc)
 ## -----------------------------------------------------------------------------
+
 ## Direct and cross empirical semivariograms -----------------------------------
 g <- gstat(NULL, id = "Pb", formula = log(lead) ~ 1, data = lead_sf)
 g <- gstat(g,    id = "Zn", formula = log(zinc) ~ 1, data = zinc_sf)
@@ -85,6 +95,7 @@ head(pred_cokrig)
 ## -----------------------------------------------------------------------------
 ## 6) Comparison of the predictions
 ## -----------------------------------------------------------------------------
+
 ## Interactive maps of predictions and standard errors -------------------------
 pred_sf <- grid_sf |>
   mutate(krig_pred   = pred_krig$var1.pred,
@@ -96,7 +107,7 @@ pred_sf <- grid_sf |>
 Map.pred <- tm_shape(pred_sf) +
   tm_polygons(fill = c("krig_pred", "cokrig_pred"),
               fill.scale  = tm_scale_continuous(values = "brewer.yl_or_rd"),
-              fill.legend = tm_legend(title = "log(lead)"),
+              fill.legend = tm_legend(title = "log(lead)", reverse = TRUE),
               fill.free = FALSE,    # common colour scale
               col = NULL,           # no cell borders
               popup.vars = c("Kriging"    = "krig_pred",
@@ -110,7 +121,7 @@ Map.pred <- tm_shape(pred_sf) +
 Map.sd <- tm_shape(pred_sf) +
   tm_polygons(fill = c("krig_sd", "cokrig_sd"),
               fill.scale  = tm_scale_continuous(values = "brewer.blues"),
-              fill.legend = tm_legend(title = "SD (log scale)"),
+              fill.legend = tm_legend(title = "SD (log scale)", reverse = TRUE),
               fill.free = FALSE,    # common colour scale
               col = NULL,           # no cell borders
               popup.vars = c("Kriging SE"    = "krig_sd",
@@ -130,6 +141,7 @@ print(Map.sd)
 ## -----------------------------------------------------------------------------
 ## 7) Cross-validation
 ## -----------------------------------------------------------------------------
+
 # Ordinary kriging
 cv_krig <- krige.cv(log(lead) ~ 1, lead_sf, model=vgm_lead, nfold=nrow(lead_sf),
                     debug.level=0)
