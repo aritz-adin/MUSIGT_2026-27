@@ -1,0 +1,23 @@
+---
+title: "Kriging weights"
+page-layout: full
+toc: false
+---
+
+<iframe id="app" src="kriging_weights_app.html" width="100%" height="1000"
+        style="border:0" scrolling="no"></iframe>
+
+<script>
+// Fit the height of the iframe to the content of the app
+const app = document.getElementById("app");
+function fit() {
+  try {
+    app.style.height = app.contentDocument.documentElement.scrollHeight + "px";
+  } catch (e) {}
+}
+app.addEventListener("load", () => {
+  fit();
+  new ResizeObserver(fit).observe(app.contentDocument.body);
+});
+window.addEventListener("resize", fit);
+</script>

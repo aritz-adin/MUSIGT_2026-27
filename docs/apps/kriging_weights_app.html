@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ordinary kriging weights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<style>
+/* VOICE: a calm teaching instrument, like a figure in a statistics textbook that you can touch.
+   IDEA: the square study region of a kriging exercise, with the weights written next to each sample.
+   PICTURE: the square itself, large: samples coloured by z, the centre s0 coloured by its prediction.
+   COLOUR and TYPE: white page, ink, ultramarine for negative weights, YlOrRd for z; Spectral + Inter.
+   LAYOUT: square on the left, controls and results on the right; stacked under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#6b6872,#9c9aa8);
+--line:light-dark(#d9d8de,#2c2d3c);--panel:light-dark(#f6f6f8,#151726);--acc:light-dark(#1d2bd8,#8a93ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,4.4vw,46px)/1.05 Spectral,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--mute);margin:0 0 24px;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;width:100%;aspect-ratio:1.12}
+@media(max-width:600px){.fig{aspect-ratio:1.3}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.panel{background:var(--panel);border-radius:10px;padding:18px 20px}
+.panel+.panel{margin-top:14px}
+h2{font:600 13px/1.3 Inter,sans-serif;color:var(--mute);margin:0 0 10px}
+.ctl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;align-items:center;gap:10px;margin:6px 0}
+.ctl label{font-size:15px}
+.ctl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+select,button{font:15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.big{font:600 clamp(30px,4vw,40px)/1.1 Spectral,serif;font-variant-numeric:tabular-nums}
+.res{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.res small{display:block;color:var(--mute);font-size:13px}
+.bars{display:grid;gap:6px;margin-top:4px}
+.bar{display:grid;grid-template-columns:2.4em minmax(0,1fr) 3.4em;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-size:15px}
+.track{position:relative;height:16px;background:light-dark(#ececf0,#22243a);border-radius:3px}
+.track i{position:absolute;top:0;bottom:0;border-radius:3px}
+.track b{position:absolute;top:-3px;bottom:-3px;left:20%;width:1px;background:var(--mute)}
+.bar span:last-child{text-align:right;font-weight:600}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.mini{position:relative;height:150px}.mini>svg{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:no-preference){.track i{transition:width .15s,left .15s}}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Ordinary kriging weights</h1>
+<p class="lede">The prediction at the centre s<sub>0</sub> is a weighted average of the five observations. Change the nugget and the range of the spherical semivariogram, or drag the points, and watch how the weights λ<sub>i</sub> move.</p>
+
+<div class="grid">
+  <div class="fig"><svg id="map" role="img" aria-label="Unit square with five observations and the prediction location at the centre"></svg></div>
+
+  <div>
+    <section class="panel">
+      <h2>Spherical semivariogram</h2>
+      <div class="ctl"><label for="nug">Nugget</label><input id="nug" type="range" min="0" max="1" step="0.01" value="0.1"><output id="nugv"></output></div>
+      <div class="ctl"><label for="rng">Range</label><input id="rng" type="range" min="0.05" max="2" step="0.01" value="1"><output id="rngv"></output></div>
+      <div class="mini"><svg id="vario" role="img" aria-label="Semivariogram of the current model"></svg></div>
+      <p class="note">Partial sill fixed at 1.</p>
+      <div class="row"><button id="newpts" type="button">New random points</button><button id="reset" type="button">Reset</button></div>
+    </section>
+
+    <section class="panel">
+      <h2>Result at s<sub>0</sub></h2>
+      <div class="res">
+        <div><small>Prediction ẑ(s<sub>0</sub>)</small><span class="big" id="pred"></span></div>
+        <div><small>Kriging variance</small><span class="big" id="kvar"></span></div>
+        <div><small>Sum of weights</small><span class="big" id="wsum"></span></div>
+      </div>
+      <h2 style="margin-top:16px">Weights</h2>
+      <div class="bars" id="bars"></div>
+      <p class="note">The tick marks λ = 0. Negative weights are shown in blue.</p>
+    </section>
+  </div>
+</div>
+</main>
+
+<script>
+{
+const START = {x:[0.891,0.418,0.193,0.156,0.295], y:[0.734,0.372,0.878,0.233,0.467], z:[3,4,8,3,6]};
+const S0 = {x:0.5, y:0.5}, PSILL = 1, ZLIM = [2,10];
+let pts = clone(START), seed = 7;
+
+const $ = id => document.getElementById(id);
+const map = $('map'), vario = $('vario');
+
+function clone(o){return {x:o.x.slice(), y:o.y.slice(), z:o.z.slice()}}
+function rand(){seed = (seed*1664525 + 1013904223) % 4294967296; return seed/4294967296}
+
+/* Semivariogram */
+function gamma(h){
+  if (h === 0) return 0;
+  const a = +$('rng').value, c0 = +$('nug').value, r = h/a;
+  const f = r < 1 ? 1.5*r - 0.5*r**3 : 1;      /* spherical model */
+  return c0 + PSILL*f;
+}
+const dist = (x1,y1,x2,y2) => Math.hypot(x1-x2, y1-y2);
+
+/* Solve A u = b (Gaussian elimination with partial pivoting) */
+function solve(A,b){
+  const n = b.length, M = A.map((r,i) => [...r, b[i]]);
+  for (let k=0;k<n;k++){
+    let p = k; for (let i=k+1;i<n;i++) if (Math.abs(M[i][k]) > Math.abs(M[p][k])) p = i;
+    [M[k],M[p]] = [M[p],M[k]];
+    for (let i=k+1;i<n;i++){const f = M[i][k]/M[k][k]; for (let j=k;j<=n;j++) M[i][j] -= f*M[k][j];}
+  }
+  const u = Array(n).fill(0);
+  for (let i=n-1;i>=0;i--){let s = M[i][n]; for (let j=i+1;j<n;j++) s -= M[i][j]*u[j]; u[i] = s/M[i][i];}
+  return u;
+}
+
+/* Ordinary kriging system */
+function krige(){
+  const n = pts.x.length, A = [], b = [];
+  for (let i=0;i<n;i++){
+    const row = [];
+    for (let j=0;j<n;j++) row.push(gamma(dist(pts.x[i],pts.y[i],pts.x[j],pts.y[j])));
+    row.push(1); A.push(row);
+    b.push(gamma(dist(pts.x[i],pts.y[i],S0.x,S0.y)));
+  }
+  A.push([...Array(n).fill(1), 0]); b.push(1);
+  const u = solve(A,b), lam = u.slice(0,n);
+  const pred = lam.reduce((s,l,i) => s + l*pts.z[i], 0);
+  const kvar = lam.reduce((s,l,i) => s + l*b[i], 0) + u[n];
+  return {lam, pred, kvar};
+}
+
+/* Colour scale for z (YlOrRd) */
+const STOPS = ['#ffffcc','#ffeda0','#fed976','#feb24c','#fd8d3c','#fc4e2a','#e31a1c','#bd0026','#800026'];
+function zcol(z){
+  const t = Math.min(1, Math.max(0, (z-ZLIM[0])/(ZLIM[1]-ZLIM[0]))) * (STOPS.length-1);
+  const i = Math.min(STOPS.length-2, Math.floor(t)), f = t - i;
+  const h = s => [1,3,5].map(k => parseInt(s.slice(k,k+2),16));
+  const a = h(STOPS[i]), c = h(STOPS[i+1]);
+  return `rgb(${a.map((v,k) => Math.round(v + f*(c[k]-v))).join(',')})`;
+}
+
+/* Main figure */
+let geom = null;
+function drawMap(res){
+  const W = map.clientWidth, H = map.clientHeight;
+  const side = Math.min(H - 56, W - 120), L = 44, T = 16;
+  geom = {L, T, side};
+  const X = x => L + x*side, Y = y => T + (1-y)*side;
+  const ink = getComputedStyle(document.body).color;
+  let s = `<rect x="${L}" y="${T}" width="${side}" height="${side}" fill="none" stroke="${ink}" stroke-width="1.2"/>`;
+  for (const t of [0,0.2,0.4,0.6,0.8,1]){
+    s += `<text x="${X(t)}" y="${T+side+20}" font-size="13" text-anchor="middle" fill="currentColor" opacity=".7">${t.toFixed(1)}</text>`;
+    s += `<text x="${L-8}" y="${Y(t)+4}" font-size="13" text-anchor="end" fill="currentColor" opacity=".7">${t.toFixed(1)}</text>`;
+  }
+  pts.x.forEach((x,i) => s += `<line x1="${X(S0.x)}" y1="${Y(S0.y)}" x2="${X(x)}" y2="${Y(pts.y[i])}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 4"/>`);
+  pts.x.forEach((x,i) => {
+    const l = res.lam[i], neg = l < 0;
+    s += `<circle data-i="${i}" cx="${X(x)}" cy="${Y(pts.y[i])}" r="11" fill="${zcol(pts.z[i])}" stroke="${ink}" stroke-width="1.2" style="cursor:grab"/>`;
+    s += `<text x="${X(x)}" y="${Y(pts.y[i])-18}" font-size="14" font-weight="600" text-anchor="middle" fill="${neg ? 'var(--acc)' : 'currentColor'}">λ${'₁₂₃₄₅'[i]} = ${l.toFixed(2)}</text>`;
+    s += `<text x="${X(x)}" y="${Y(pts.y[i])+29}" font-size="13" text-anchor="middle" fill="currentColor">z${'₁₂₃₄₅'[i]} = ${pts.z[i]}</text>`;
+  });
+  s += `<rect x="${X(S0.x)-10}" y="${Y(S0.y)-10}" width="20" height="20" fill="${zcol(res.pred)}" stroke="${ink}" stroke-width="2"/>`;
+  s += `<text x="${X(S0.x)+16}" y="${Y(S0.y)+5}" font-size="14" fill="currentColor">s₀</text>`;
+  /* colour bar */
+  const bx = L + side + 34, by = T + side*0.1, bh = side*0.8;
+  s += `<defs><linearGradient id="zg" x1="0" y1="1" x2="0" y2="0">${STOPS.map((c,k) => `<stop offset="${k/(STOPS.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient></defs>`;
+  s += `<text x="${bx+9}" y="${by-10}" font-size="14" font-weight="600" text-anchor="middle" fill="currentColor">z</text>`;
+  s += `<rect x="${bx}" y="${by}" width="18" height="${bh}" fill="url(#zg)" stroke="${ink}" stroke-opacity=".6"/>`;
+  for (let v=ZLIM[0]; v<=ZLIM[1]; v+=2){
+    const yy = by + bh*(1-(v-ZLIM[0])/(ZLIM[1]-ZLIM[0]));
+    s += `<line x1="${bx+18}" x2="${bx+23}" y1="${yy}" y2="${yy}" stroke="currentColor"/><text x="${bx+27}" y="${yy+4}" font-size="12" fill="currentColor">${v}</text>`;
+  }
+  map.innerHTML = s;
+}
+
+/* Semivariogram plot */
+function drawVario(){
+  const W = vario.clientWidth, H = vario.clientHeight, L = 34, B = 22, hmax = 1.5, gmax = 2.1;
+  const X = h => L + h/hmax*(W-L-8), Y = g => (H-B) - g/gmax*(H-B-6);
+  let d = '';
+  for (let k=1;k<=150;k++){const h = k/150*hmax; d += `${k===1 ? 'M' : 'L'}${X(h).toFixed(1)},${Y(gamma(h)).toFixed(1)}`;}
+  let s = `<line x1="${L}" x2="${W-8}" y1="${H-B}" y2="${H-B}" stroke="currentColor" opacity=".5"/><line x1="${L}" x2="${L}" y1="6" y2="${H-B}" stroke="currentColor" opacity=".5"/>`;
+  for (const g of [0,1,2]) s += `<text x="${L-6}" y="${Y(g)+4}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">${g}</text>`;
+  for (const h of [0,0.5,1,1.5]) s += `<text x="${X(h)}" y="${H-5}" font-size="12" text-anchor="middle" fill="currentColor" opacity=".7">${h}</text>`;
+  s += `<circle cx="${X(0)}" cy="${Y(0)}" r="3" fill="var(--acc)"/>`;
+  s += `<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2"/>`;
+  s += `<text x="${W-10}" y="${Y(+$('nug').value + PSILL) - 6}" font-size="12" text-anchor="end" fill="currentColor" opacity=".7">sill</text>`;
+  vario.innerHTML = s;
+}
+
+/* Results panel */
+function drawPanel(res){
+  $('pred').textContent = res.pred.toFixed(2);
+  $('kvar').textContent = res.kvar.toFixed(2);
+  $('wsum').textContent = res.lam.reduce((a,b) => a+b, 0).toFixed(2);
+  const lo = -0.25, hi = 1, pos = v => (v-lo)/(hi-lo)*100, zero = pos(0);
+  $('bars').innerHTML = res.lam.map((l,i) => {
+    const a = pos(Math.min(l,0)), b = pos(Math.max(Math.min(l,hi),0));
+    const col = l < 0 ? 'var(--acc)' : zcol(pts.z[i]);
+    return `<div class="bar"><span>λ${'₁₂₃₄₅'[i]}</span><span class="track"><b style="left:${zero}%"></b><i style="left:${a}%;width:${Math.max(b-a,0.6)}%;background:${col};outline:1px solid rgba(0,0,0,.25)"></i></span><span style="color:${l<0?'var(--acc)':'inherit'}">${l.toFixed(2)}</span></div>`;
+  }).join('');
+}
+
+function update(){
+  $('nugv').textContent = (+$('nug').value).toFixed(2);
+  $('rngv').textContent = (+$('rng').value).toFixed(2);
+  const res = krige();
+  drawMap(res); drawVario(); drawPanel(res);
+}
+
+/* Controls */
+['nug','rng'].forEach(id => $(id).addEventListener('input', update));
+$('newpts').addEventListener('click', () => {
+  pts = {x:[], y:[], z:[]};
+  for (let i=0;i<5;i++){pts.x.push(0.1+0.8*rand()); pts.y.push(0.1+0.8*rand()); pts.z.push(Math.round(2+8*rand()));}
+  update();
+});
+$('reset').addEventListener('click', () => {
+  pts = clone(START); $('nug').value = 0.1; $('rng').value = 1; update();
+});
+
+/* Drag the observations */
+let drag = -1;
+map.addEventListener('pointerdown', e => {
+  const i = e.target.getAttribute && e.target.getAttribute('data-i');
+  if (i !== null && i !== undefined){drag = +i; map.setPointerCapture(e.pointerId);}
+});
+map.addEventListener('pointermove', e => {
+  if (drag < 0 || !geom) return;
+  const r = map.getBoundingClientRect();
+  const x = (e.clientX - r.left - geom.L)/geom.side, y = 1 - (e.clientY - r.top - geom.T)/geom.side;
+  pts.x[drag] = Math.min(0.98, Math.max(0.02, x));
+  pts.y[drag] = Math.min(0.98, Math.max(0.02, y));
+  update();
+});
+map.addEventListener('pointerup', () => drag = -1);
+map.addEventListener('pointercancel', () => drag = -1);
+
+const ro = new ResizeObserver(update); ro.observe(map); ro.observe(vario);
+update();
+}
+</script>
+</body>
+</html>

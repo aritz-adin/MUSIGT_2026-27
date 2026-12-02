@@ -1,6 +1,8 @@
 project:
   type: website
   output-dir: docs
+  resources:
+    - apps/kriging_weights_app.html
 
 website:
   title: "Practical sessions with R"
@@ -25,6 +27,10 @@ website:
             text: "Exercise 3.1: Co-kriging of cadmium using copper"
           - href: Chapter3_Exercise2.qmd
             text: "Exercise 3.2: Co-kriging vs. universal kriging"
+      - text: "Apps"
+        menu:
+          - href: apps/kriging_weights.qmd
+            text: "Kriging weights"
   page-footer:
     center: "Aritz Adin & Tomás Goicoa · Universidad Pública de Navarra"
 
