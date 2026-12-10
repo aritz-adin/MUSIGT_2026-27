@@ -94,7 +94,12 @@ vgm_lead <- fit.variogram(v_lead, model=vgm(psill=0.5, model="Sph",
                                             range=1000, nugget=0.05))
 vgm_lead
 
-pred_krig <- krige(log(lead) ~ 1, lead_sf, grid_sf, model=vgm_lead)
+pred_krig <- krige(log(lead) ~ 1,
+                   locations = lead_sf,
+                   newdata = grid_sf,
+                   model = vgm_lead,
+                   debug.level = 0)
+
 head(pred_krig)
 ```
 
@@ -124,7 +129,8 @@ The 50 lead samples are also zinc samples, so the cross-semivariogram includes p
 :::
 
 ```{r}
-v <- v |> filter(dist>0)
+v <- v |> 
+  filter(dist>0)
 ```
 
 ## Linear model of coregionalization
@@ -149,7 +155,7 @@ plot(v, lmc, pch = 19, col = "black",
 The co-kriging predictions are computed with the function `predict()` applied to the fitted `gstat` object (unlike `krige()`, which is designed for a single variable):
 
 ```{r}
-pred_cokrig <- predict(lmc, grid_sf)
+pred_cokrig <- predict(lmc, newdata=grid_sf)
 head(pred_cokrig)
 ```
 
@@ -306,10 +312,17 @@ To check whether co-kriging actually reduces the prediction errors, we compare b
 
 ```{r}
 # Ordinary kriging
-cv_krig <- krige.cv(log(lead) ~ 1, lead_sf, model=vgm_lead, nfold=nrow(lead_sf))
+cv_krig <- krige.cv(log(lead) ~ 1, 
+                    locations = lead_sf,
+                    model = vgm_lead,
+                    nfold = nrow(lead_sf),
+                    debug.level = 0)
 
 # Co-kriging
-cv_cokrig <- gstat.cv(lmc, nfold=nrow(lead_sf), remove.all=TRUE, debug.level=0)
+cv_cokrig <- gstat.cv(lmc,
+                      nfold = nrow(lead_sf),
+                      remove.all = TRUE,
+                      debug.level = 0)
 ```
 
 ::: {.callout-important title="The argument `remove.all = TRUE`"}

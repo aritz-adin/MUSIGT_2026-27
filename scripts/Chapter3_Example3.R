@@ -27,6 +27,8 @@ head(stations)
 stations_sf <- stations |>
   st_as_sf(coords=c("X","Y"), crs=25830)
 
+print(stations_sf)
+
 
 ## Boundary of Navarre and prediction grid -------------------------------------
 Navarra <- esp_get_prov(prov = "Navarra") |>
@@ -80,7 +82,13 @@ plot(v_tmax, vgm_tmax, pch = 19,
 ## -----------------------------------------------------------------------------
 ## 5) Ordinary kriging (TMAX only) and co-kriging (TMAX and TMIN)
 ## -----------------------------------------------------------------------------
-pred_krig <- krige(TMAX ~ 1, stations_sf, grid_sf, model=vgm_tmax)
+
+## Kriging predictions
+pred_krig <- krige(TMAX ~ 1,
+                   locations = stations_sf,
+                   newdata = grid_sf,
+                   model = vgm_tmax)
+head(pred_krig)
 
 
 ## Linear model of coregionalization
@@ -97,7 +105,8 @@ plot(v, lmc, pch = 19, col = "black",
 
 
 ## Co-kriging predictions 
-pred_cokrig <- predict(lmc, grid_sf)
+pred_cokrig <- predict(lmc, newdata=grid_sf)
+head(pred_cokrig)
 
 
 ## -----------------------------------------------------------------------------
@@ -137,11 +146,19 @@ tm_shape(pred_sf) +
 ## 7) Cross validation 
 ## -----------------------------------------------------------------------------
 # Ordinary kriging
-cv_krig <- krige.cv(TMAX ~ 1, stations_sf, model=vgm_tmax, nfold=nrow(stations_sf))
+cv_krig <- krige.cv(TMAX ~ 1,
+                    locations = stations_sf,
+                    model = vgm_tmax,
+                    nfold = nrow(stations_sf),
+                    debug.level = 0)
 
 # Co-kriging
-cv_cokrig <- gstat.cv(lmc, nfold=nrow(stations_sf), remove.all=TRUE, debug.level=0)
+cv_cokrig <- gstat.cv(lmc,
+                      nfold = nrow(stations_sf),
+                      remove.all = TRUE,
+                      debug.level = 0)
 
+# Compare results
 cv_results <- data.frame(
   Method = c("Ordinary kriging", "Co-kriging"),
   MAE    = c(mean(abs(cv_krig$residual)), mean(abs(cv_cokrig$residual))),

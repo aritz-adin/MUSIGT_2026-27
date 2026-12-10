@@ -53,12 +53,17 @@ legend("bottomright", legend = c("Pb and Zn observed", "Only Zn observed"),
 ## 4) Ordinary kriging (lead only)
 ## -----------------------------------------------------------------------------
 v_lead <- variogram(log(lead) ~ 1, lead_sf)
+v_lead
+
 vgm_lead <- fit.variogram(v_lead, model=vgm(psill=0.5, model="Sph",
                                             range=1000, nugget=0.05))
 vgm_lead
 
-pred_krig <- krige(log(lead) ~ 1, lead_sf, grid_sf, model=vgm_lead,
-                   debug.level=0)
+pred_krig <- krige(log(lead) ~ 1,
+                   locations = lead_sf,
+                   newdata = grid_sf,
+                   model = vgm_lead,
+                   debug.level = 0)
 head(pred_krig)
 
 
@@ -73,7 +78,8 @@ g <- gstat(g,    id = "Zn", formula = log(zinc) ~ 1, data = zinc_sf)
 v <- variogram(g)
 v |> filter(dist==0)
 
-v <- v |> filter(dist>0)
+v <- v |> 
+  filter(dist>0)
 
 
 ## Linear model of coregionalization -------------------------------------------
@@ -88,7 +94,7 @@ plot(v, lmc, pch = 19, col = "black",
 
 
 ## Co-kriging predictions ------------------------------------------------------
-pred_cokrig <- predict(lmc, grid_sf, debug.level=0)
+pred_cokrig <- predict(lmc, newdata=grid_sf)
 head(pred_cokrig)
 
 
@@ -143,11 +149,17 @@ print(Map.sd)
 ## -----------------------------------------------------------------------------
 
 # Ordinary kriging
-cv_krig <- krige.cv(log(lead) ~ 1, lead_sf, model=vgm_lead, nfold=nrow(lead_sf),
-                    debug.level=0)
+cv_krig <- krige.cv(log(lead) ~ 1, 
+                    locations = lead_sf,
+                    model = vgm_lead,
+                    nfold = nrow(lead_sf),
+                    debug.level = 0)
 
 # Co-kriging
-cv_cokrig <- gstat.cv(lmc, nfold=nrow(lead_sf), remove.all=TRUE, debug.level=0)
+cv_cokrig <- gstat.cv(lmc,
+                      nfold = nrow(lead_sf),
+                      remove.all = TRUE,
+                      debug.level = 0)
 
 cv_results <- data.frame(
   Method = c("Ordinary kriging", "Co-kriging"),

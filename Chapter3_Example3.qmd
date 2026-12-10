@@ -70,6 +70,8 @@ head(stations)
 ```{r}
 stations_sf <- stations |>
   st_as_sf(coords=c("X","Y"), crs=25830)
+
+print(stations_sf)
 ```
 
 ## Boundary of Navarre and prediction grid {.unnumbered}
@@ -183,9 +185,15 @@ plot(v_tmax, vgm_tmax, pch = 19,
 
 # Ordinary kriging (TMAX only) and co-kriging (TMAX and TMIN)
 
+## Kriging predictions
 ```{r}
-pred_krig <- krige(TMAX ~ 1, stations_sf, grid_sf, model=vgm_tmax)
+pred_krig <- krige(TMAX ~ 1,
+                   locations = stations_sf,
+                   newdata = grid_sf,
+                   model = vgm_tmax)
+head(pred_krig)
 ```
+
 ## Linear model of coregionalization
 
 ```{r}
@@ -214,7 +222,8 @@ The cross-semivariogram shows some spatial structure, but its sill (`r round(sum
 ## Co-kriging predictions
 
 ```{r}
-pred_cokrig <- predict(lmc, grid_sf)
+pred_cokrig <- predict(lmc, newdata=grid_sf)
+head(pred_cokrig)
 ```
 
 # Comparison of the predictions
@@ -280,11 +289,19 @@ To compare ordinary kriging and co-kriging, both methods must use the same semiv
 
 ```{r}
 # Ordinary kriging
-cv_krig <- krige.cv(TMAX ~ 1, stations_sf, model=vgm_tmax, nfold=nrow(stations_sf))
+cv_krig <- krige.cv(TMAX ~ 1,
+                    locations = stations_sf,
+                    model = vgm_tmax,
+                    nfold = nrow(stations_sf),
+                    debug.level = 0)
 
 # Co-kriging
-cv_cokrig <- gstat.cv(lmc, nfold=nrow(stations_sf), remove.all=TRUE, debug.level=0)
+cv_cokrig <- gstat.cv(lmc,
+                      nfold = nrow(stations_sf),
+                      remove.all = TRUE,
+                      debug.level = 0)
 
+# Compare results
 cv_results <- data.frame(
   Method = c("Ordinary kriging", "Co-kriging"),
   MAE    = c(mean(abs(cv_krig$residual)), mean(abs(cv_cokrig$residual))),
@@ -311,7 +328,7 @@ The maximum temperature is much more strongly related to the **altitude** of the
 cor(stations$TMAX, stations$Z)
 ```
 
-This suggests using altitude to predict the maximum temperature. However, in this case **universal kriging** (Chapter 2), with altitude as a covariate in the mean of the model,
+This suggests using altitude to predict the maximum temperature. However, in this case **universal kriging** (Chapter 2) with altitude as a covariate in the mean of the model,
 $$
 \text{TMAX}(\mathbf{s}) = \beta_0 + \beta_1\, Z(\mathbf{s}) + \varepsilon(\mathbf{s}),
 $$
