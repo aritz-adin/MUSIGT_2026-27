@@ -70,12 +70,18 @@ install.packages("INLA", repos = c(getOption("repos"),
 
 ### References
 
-- Bivand, R. S., Pebesma, E., & Gómez-Rubio, V. (2013). *Applied Spatial Data Analysis with R* (2nd ed.). Springer. [https://asdar-book.org/](https://asdar-book.org/)
+- Adin, A., Orozco-Acosta, E., & Ugarte, M. D. (2026). *bigDM: Scalable Bayesian Disease Mapping Models for High-Dimensional Data*. R package version 0.5.9. <https://github.com/spatialstatisticsupna/bigDM>
+
+- Bivand, R. S., Pebesma, E., & Gómez-Rubio, V. (2013). *Applied Spatial Data Analysis with R* (2nd ed.). Springer. <https://asdar-book.org/>
+
+- Bivand, R. (2022). "R Packages for Analyzing Spatial Data: A Comparative Case Study with Areal Data." *Geographical Analysis*, 54(3), 488-518. <https://doi.org/10.1111/gean.12319>
 
 - Pebesma, E. J. (2004). "Multivariable geostatistics in S: the `gstat` package." *Computers & Geosciences*, 30(7), 683-691. <https://doi.org/10.1016/j.cageo.2004.03.012>
 
 - Pebesma, E. (2018). "Simple Features for R: Standardized Support for Spatial Vector Data." *The R Journal*, 10(1), 439-446. <https://doi.org/10.32614/RJ-2018-009>
 
-- Pebesma, E., & Bivand, R. (2023). *Spatial Data Science: With Applications in R*. Chapman & Hall/CRC. [https://r-spatial.org/book](https://r-spatial.org/book)
+- Pebesma, E., & Bivand, R. (2023). *Spatial Data Science: With Applications in R*. Chapman & Hall/CRC. <https://r-spatial.org/book>
+
+- Rue, H., Martino, S., & Chopin, N. (2009). "Approximate Bayesian inference for latent Gaussian models by using integrated nested Laplace approximations." *Journal of the Royal Statistical Society: Series B*, 71(2), 319-392. <https://doi.org/10.1111/j.1467-9868.2008.00700.x>
 
 - Tennekes M (2018). “tmap: Thematic Maps in R.” _Journal of Statistical Software_, 84(6), 1-39. <https://doi.org/10.18637/jss.v084.i06>
