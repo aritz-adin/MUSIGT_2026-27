@@ -27,6 +27,12 @@ website:
             text: "Exercise 3.1: Co-kriging of cadmium using copper"
           - href: Chapter3_Exercise2.qmd
             text: "Exercise 3.2: Co-kriging vs. universal kriging"
+      - text: "Chapter 4 - Examples"
+        menu:
+          - href: Chapter4_Example1.qmd
+            text: "Example 4.1: Crude rates, expected cases and SMRs"
+          - href: Chapter4_Example2.qmd
+            text: "Example 4.2: Spatial models with R-INLA"
       - text: "Apps"
         menu:
           - href: apps/kriging_weights.qmd

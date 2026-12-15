@@ -40,12 +40,30 @@ Máster en Sistemas de Información Geográfica y Teledetección · Academic yea
 
 ---
 
+### Chapter 4: Disease mapping
+
+**Examples** (guided practicals with commented code)
+
+|   | Description |
+|---|-------|
+| 📘 [Example 4.1](./Chapter4_Example1.html) | Lung cancer mortality in Spain: crude rates, expected cases and SMRs |
+| 📘 [Example 4.2](./Chapter4_Example2.html) | Lung cancer mortality in Spain: spatial models with R-INLA |
+
+---
+
 ### Requirements
 
 The practical sessions use the following R packages:
 
 ```r
-install.packages(c("dplyr", "gstat", "mapSpain", "sf", "sp", "tmap"))
+install.packages(c("bigDM", "dplyr", "ggplot2", "gstat", "mapSpain", "RColorBrewer", "sf", "sp", "spdep", "tmap"))
+```
+
+The `INLA` package is not available from CRAN. It can be installed from its own repository:
+
+```r
+install.packages("INLA", repos = c(getOption("repos"),
+                 INLA = "https://inla.r-inla-download.org/R/stable"), dep = TRUE)
 ```
 
 ---

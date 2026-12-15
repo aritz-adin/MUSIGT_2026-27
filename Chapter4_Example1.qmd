@@ -1,0 +1,343 @@
+---
+title: "Example 4.1: Lung cancer mortality in Spain. Crude rates, expected cases and SMRs"
+author: "Aritz Adin and Tomás Goicoa"
+date: 2026-12-15
+date-format: "MMM/YYYY"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-copy: true
+    embed-resources: true
+resources:
+  - Chapter4_Example1.R
+execute:
+  warning: false
+  message: false
+---
+
+# Objectives
+
+In this example we will:
+
+- Explore the **lung, bronchus and trachea cancer mortality** data (ICD-10 codes C33-C34) in the 48 provinces of continental Spain and the Balearic Islands during the period 1989-2024, for males and females separately.
+- Compute and map the **crude mortality rates** by province.
+- Compute the **expected number of deaths** by indirect standardization.
+- Compute and map the **standardized mortality ratios (SMRs)**.
+
+::: {.callout-tip title="R script"}
+You can download the R script with all the code of this example and follow it step by step in RStudio:
+
+{{< downloadthis scripts/Chapter4_Example1.R dname="Chapter4_Example1" label="Download the R script" icon="file-earmark-code" type="outline-success" >}}
+:::
+
+# Packages
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(RColorBrewer)
+library(sf)
+library(tmap)
+```
+
+# Description of the data
+
+::: {.callout-note title="Why lung cancer?"}
+Lung cancer is the leading cause of cancer death in Spain, and tobacco smoking is its main risk factor. Since men and women started smoking at different times, lung cancer mortality shows very different geographical patterns and time trends in both sexes. For this reason, all the analyses are carried out for males and females separately.
+:::
+
+The `SpainPROV_LungCancer.Rdata` file contains two objects:
+
+- `SpainPROV`: an `sf` object with the cartography of the $S=48$ provinces (Canary Islands, Ceuta and Melilla are excluded).
+- `LungCancer`: number of deaths and population by sex, year, province and age group (source: Spanish National Statistics Institute, INE).
+
+```{r}
+load(url("https://raw.githubusercontent.com/aritz-adin/MUSIGT_2026-27/main/data/SpainPROV_LungCancer.Rdata"))
+
+head(SpainPROV)
+str(LungCancer)
+```
+
+Each row of `LungCancer` corresponds to one combination of sex, year, province and age group:
+
+| Column | Meaning | Notation |
+|---|---|---|
+| `Sex` | Male / Female | — |
+| `Year` | 1989, ..., 2024 | — |
+| `Prov` | Province code (INE) | $i=1,\ldots,S$ |
+| `Age.group` | $[0,4)$, $[5,9)$, ..., $85+$ years | $j=1,\ldots,J$ |
+| `Deaths` | Number of deaths | $O_{ij}$ |
+| `Pop` | Population | $P_{ij}$ |
+
+```{r}
+#| echo: false
+#| purl: false
+#| fig-cap: "Spanish provinces included in the analysis."
+#| fig-width: 6
+#| fig-height: 4.5
+tm_shape(SpainPROV) +
+  tm_polygons(fill = "grey95") +
+  tm_text("Name", size = 0.5)
+```
+
+# Crude mortality rates
+
+First, we aggregate the number of deaths and the population over all years and age groups. The crude rate is computed as deaths per 100,000 inhabitants:
+
+$$\mbox{CR}_i = \frac{O_i}{P_i} \times 10^5$$
+
+```{r}
+CR <- LungCancer |>
+  group_by(Sex, Prov) |>
+  summarise(O = sum(Deaths),
+            Pop = sum(Pop),
+            .groups = "drop") |>
+  mutate(CR = 1e5*O/Pop)
+
+CR |>
+  group_by(Sex) |>
+  summarise(min = min(CR),
+            median = median(CR),
+            max = max(CR))
+```
+
+Mortality rates are much higher in males than in females, so we use a different scale for each map:
+
+```{r}
+#| fig-cap: "Crude lung cancer mortality rates (deaths per 100,000 inhabitants) in Spanish provinces for males (left) and females (right), period 1989-2024."
+#| fig-width: 9
+#| fig-height: 4
+Map.CR <- SpainPROV |>
+  inner_join(CR, by = "Prov")
+
+paleta <- brewer.pal(5,"RdYlGn")[5:1]
+
+tm_shape(Map.CR) +
+  tm_polygons(fill = "CR",
+              fill.free = TRUE, # different scales
+              fill.scale = tm_scale_intervals(style = "quantile",
+                                              values = paleta),
+              fill.legend = tm_legend(title = "Crude rate", reverse = TRUE,
+                                      position = tm_pos_in("right", "bottom"))) +
+  tm_facets_wrap(by = "Sex", nrow = 1)
+```
+
+::: {.callout-note}
+Crude rates do not take into account the age structure of the population. Provinces with an older population (e.g., in the north-west of Spain) may show high crude rates even if the risk of their inhabitants is not higher.
+:::
+
+# Expected cases: indirect standardization
+
+## Reference rates
+
+We compute the reference rates $R_j$ for each sex and age group $j$ using all provinces and years (*internal standardization*):
+
+$$R_j = \frac{\sum_{i=1}^S O_{ij}}{\sum_{i=1}^S P_{ij}}, \qquad j=1,\ldots,J.$$
+
+```{r}
+ref.rates <- LungCancer |>
+  group_by(Sex, Age.group) |>
+  summarise(R = sum(Deaths)/sum(Pop),
+            .groups = "drop")
+
+ref.rates
+```
+
+```{r}
+#| fig-cap: "Reference rates of lung cancer mortality (deaths per 100,000 inhabitants) by age group and sex, period 1989-2024."
+#| fig-width: 7
+#| fig-height: 4
+ggplot(ref.rates, aes(x = Age.group, y = 1e5*R, colour = Sex, group = Sex)) +
+  geom_line() +
+  geom_point() +
+  labs(x = "Age group", y = "Deaths per 100,000 inhabitants") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+::: {.callout-note title="Interpretation"}
+Lung cancer mortality increases sharply with age, and it is much higher in males. For example, in the oldest age group ($85+$ years) the reference rate is `r round(1e5*ref.rates$R[ref.rates$Sex=="Males" & ref.rates$Age.group=="85+ years"])` deaths per 100,000 inhabitants in males and `r round(1e5*ref.rates$R[ref.rates$Sex=="Females" & ref.rates$Age.group=="85+ years"])` deaths per 100,000 inhabitants in females.
+:::
+
+## Expected cases
+
+The expected number of deaths in each province is computed as
+
+$$E_i = \sum_{j=1}^J R_j \times P_{ij}.$$
+
+```{r}
+Data <- LungCancer |>
+  group_by(Sex, Prov, Age.group) |>
+  summarise(Deaths = sum(Deaths),
+            Pop = sum(Pop),
+            .groups = "drop") |>
+  left_join(ref.rates, by = c("Sex", "Age.group")) |>
+  group_by(Sex, Prov) |>
+  summarise(O = sum(Deaths),
+            E = sum(R*Pop),
+            .groups = "drop")
+
+head(Data)
+```
+
+| Column | Meaning | Notation |
+|---|---|---|
+| `O` | Observed number of deaths in the province | $O_i$ |
+| `E` | Expected number of deaths in the province | $E_i$ |
+
+::: {.callout-tip}
+With internal standardization, the total number of observed and expected cases coincide for each sex: $\sum_i O_i = \sum_i E_i$.
+:::
+
+```{r}
+Data |>
+  group_by(Sex) |>
+  summarise(O.total = sum(O),
+            E.total = sum(E))
+```
+
+# Standardized mortality ratios (SMRs)
+
+The SMR compares the observed and expected number of deaths in each province:
+
+$$\mbox{SMR}_i = \frac{O_i}{E_i}.$$
+
+```{r}
+Data <- Data |>
+  mutate(SMR = O/E)
+
+Data |>
+  group_by(Sex) |>
+  summarise(min = min(SMR),
+            median = median(SMR),
+            max = max(SMR))
+```
+
+We map the SMRs using cut points that are symmetric around 1 on the log scale and a diverging colour palette. Now both maps share the same scale, since the SMRs of each sex are relative to its own reference rates:
+
+```{r}
+#| fig-cap: "SMRs of lung cancer mortality in Spanish provinces for males (left) and females (right), period 1989-2024."
+#| fig-width: 9
+#| fig-height: 4
+Map.SMR <- SpainPROV |>
+  inner_join(Data, by = "Prov")
+
+breaks <- c(-Inf, 0.77, 0.83, 0.91, 1, 1.1, 1.2, 1.3, Inf)
+lab <- c("< 0.77", "[0.77, 0.83)", "[0.83, 0.91)", "[0.91, 1.00)",
+         "[1.00, 1.10)", "[1.10, 1.20)", "[1.20, 1.30)", "≥ 1.30")
+paleta <- brewer.pal(8, "RdYlGn")[8:1]
+
+tm_shape(Map.SMR) +
+  tm_polygons(fill = "SMR",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "SMR", reverse = TRUE)) +
+  tm_facets_wrap(by = "Sex", nrow = 1)
+```
+
+::: {.callout-note title="Interpretation"}
+- An SMR greater than 1 indicates that the province has more deaths than expected, given its age structure (*excess of risk* with respect to Spain).
+- In males, the SMRs range from `r round(min(Data$SMR[Data$Sex=="Males"]), 2)` to `r round(max(Data$SMR[Data$Sex=="Males"]), 2)`; in females, from `r round(min(Data$SMR[Data$Sex=="Females"]), 2)` to `r round(max(Data$SMR[Data$Sex=="Females"]), 2)`.
+- The geographical patterns of both sexes are different, in agreement with the different history of tobacco consumption in men and women.
+:::
+
+# Summary of the workflow
+
+| Step | Function | Result |
+|---|---|---|
+| Crude rates | `group_by()` + `summarise()` | $\mbox{CR}_i = 10^5 \times O_i/P_i$ |
+| Reference rates | `group_by(Sex, Age.group)` + `summarise()` | $R_j$ |
+| Expected cases | `left_join()` with the reference rates + `summarise()` | $E_i = \sum_j R_j \times P_{ij}$ |
+| SMRs | `mutate()` | $\mbox{SMR}_i = O_i/E_i$ |
+| Maps | `tm_shape()` + `tm_polygons()` + `tm_facets_wrap()` | Maps by sex |
+
+
+# Exercise
+
+Repeat the whole procedure using only the data for the **period 2015-2024**:
+
+1. Compute the crude mortality rates by province and sex.
+2. Compute the reference rates for this period and the expected number of deaths in each province.
+3. Compute the SMRs and map them using the same cut points and colour palette as above.
+
+
+## Solution {.unnumbered}
+
+```{r}
+#| include: false
+#| purl: false
+# 1. Crude mortality rates -----------------------------------------------------
+LungCancer.2015 <- LungCancer |>
+  filter(Year >= 2015)
+
+CR.2015 <- LungCancer.2015 |>
+  group_by(Sex, Prov) |>
+  summarise(O = sum(Deaths),
+            Pop = sum(Pop),
+            .groups = "drop") |>
+  mutate(CR = 1e5*O/Pop)
+```
+
+Summary of the crude mortality rates by sex (period 2015-2024):
+
+```{r}
+#| echo: false
+#| purl: false
+CR.2015 |>
+  group_by(Sex) |>
+  summarise(min = min(CR),
+            median = median(CR),
+            max = max(CR))
+```
+
+```{r}
+#| include: false
+#| purl: false
+# 2. Expected cases ---------------------------------------------------
+ref.rates.2015 <- LungCancer.2015 |>
+  group_by(Sex, Age.group) |>
+  summarise(R = sum(Deaths)/sum(Pop),
+            .groups = "drop")
+
+Data.2015 <- LungCancer.2015 |>
+  group_by(Sex, Prov, Age.group) |>
+  summarise(Deaths = sum(Deaths),
+            Pop = sum(Pop), .groups = "drop") |>
+  left_join(ref.rates.2015, by = c("Sex", "Age.group")) |>
+  group_by(Sex, Prov) |>
+  summarise(O = sum(Deaths),
+            E = sum(R * Pop), .groups = "drop")
+
+# 3. SMRs -----------------------------------------------------
+Data.2015 <- Data.2015 |>
+  mutate(SMR = O/E)
+```
+
+Summary of the SMRs by sex (period 2015-2024):
+
+```{r}
+#| echo: false
+#| purl: false
+Data.2015 |>
+  group_by(Sex) |>
+  summarise(min = min(SMR),
+            median = median(SMR),
+            max = max(SMR))
+```
+
+```{r}
+#| echo: false
+#| purl: false
+#| fig-cap: "SMRs of lung cancer mortality in Spanish provinces for males (left) and females (right), period 2015-2024."
+#| fig-width: 9
+#| fig-height: 4
+tm_shape(SpainPROV |> inner_join(Data.2015, by = "Prov")) +
+  tm_polygons(fill = "SMR",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "SMR", reverse = TRUE)) +
+  tm_facets_wrap(by = "Sex", nrow = 1)
+```

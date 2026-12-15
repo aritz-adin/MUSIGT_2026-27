@@ -1,0 +1,453 @@
+---
+title: "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA"
+author: "Aritz Adin and Tomás Goicoa"
+date: 2026-12-15
+date-format: "MMM/YYYY"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-copy: true
+    embed-resources: true
+resources:
+  - Chapter4_Example2.R
+execute:
+  warning: false
+  message: false
+---
+
+# Objectives
+
+In this example we will:
+
+- Build the **neighbourhood structure** of the Spanish provinces, connecting the Balearic Islands to the mainland.
+- Fit a Poisson hierarchical model with different **priors** for the random effects (iid, iCAR, Leroux and BYM2) using `R-INLA`.
+- Compare the models using the **DIC** and **WAIC** criteria.
+- Map the posterior **relative risks** and the **posterior exceedance probabilities** $P(r_i > 1 \mid \mathbf{O})$ of the selected model.
+
+::: {.callout-tip title="R script"}
+You can download the R script with all the code of this example and follow it step by step in RStudio:
+
+{{< downloadthis scripts/Chapter4_Example2.R dname="Chapter4_Example2" label="Download the R script" icon="file-earmark-code" type="outline-success" >}}
+:::
+
+# Packages
+
+```{r}
+library(bigDM)
+library(dplyr)
+library(ggplot2)
+library(INLA)
+library(RColorBrewer)
+library(sf)
+library(spdep)
+library(tmap)
+```
+
+::: {.callout-note title="Installing R-INLA"}
+The `INLA` package is not available from CRAN. It can be installed from its own repository:
+
+```{r}
+#| eval: false
+#| purl: false
+install.packages("INLA", repos = c(getOption("repos"),
+                 INLA = "https://inla.r-inla-download.org/R/stable"), dep = TRUE)
+```
+:::
+
+# Description of the data
+
+We use the lung cancer mortality data of Example 4.1, but now **only for females in the year 2024**.
+
+::: {.callout-note title="Why females in a single year?"}
+When several years are aggregated, or when the number of deaths is large (as in males), the SMRs of the provinces are already very stable, and the effect of the statistical models is hardly visible. Lung cancer mortality is lower in females, so with a single year the number of deaths in some provinces is small and the SMRs are more variable.
+:::
+
+```{r}
+load(url("https://raw.githubusercontent.com/aritz-adin/MUSIGT_2026-27/main/data/SpainPROV_LungCancer.Rdata"))
+
+LungCancer.F <- LungCancer |>
+  filter(Sex=="Females") |> 
+  filter(Year==2024)
+```
+
+As in the previous example, we compute the reference rates (internal standardization), the expected cases and the SMRs:
+
+```{r}
+ref.rates <- LungCancer.F |>
+  group_by(Age.group) |>
+  summarise(R = sum(Deaths)/sum(Pop),
+            .groups = "drop")
+
+Data <- LungCancer.F |>
+  group_by(Prov, Age.group) |>
+  summarise(Deaths = sum(Deaths),
+            Pop = sum(Pop),
+            .groups = "drop") |>
+  left_join(ref.rates, by = "Age.group") |>
+  group_by(Prov) |>
+  summarise(O = sum(Deaths),
+            E = sum(R*Pop),
+            .groups = "drop") |>
+  mutate(SMR = O/E)
+
+head(Data)
+```
+
+# Neighbourhood structure
+
+## Neighbours by contiguity
+
+Two provinces are neighbours if they share a border. The function `poly2nb()` of the `spdep` package computes the list of neighbours:
+
+```{r}
+nb <- poly2nb(SpainPROV)
+summary(nb)
+```
+The Balearic Islands have no neighbours, so the graph has two disconnected components.
+
+## Connecting the Balearic Islands
+
+The function `connect_subgraphs()` of the `bigDM` package connects the disconnected components to their nearest areas. It returns the new list of neighbours (`nb`) and the adjacency matrix (`W`):
+
+```{r}
+graph <- connect_subgraphs(SpainPROV, ID.area="Prov")
+
+W <- graph$W
+carto.nb <- graph$nb
+summary(carto.nb)
+```
+
+```{r}
+#| fig-cap: "Neighbourhood graph of the Spanish provinces. The Balearic Islands are connected to their nearest provinces."
+#| fig-width: 7
+#| fig-height: 5
+coords <- st_centroid(st_geometry(SpainPROV), of_largest_polygon=TRUE)
+
+plot(SpainPROV$geometry, axes=T)
+plot(carto.nb, coords, pch=19, cex=0.5, col="red", add=TRUE)
+```
+
+::: {.callout-note title="Interpretation"}
+Provinces are represented by points, and neighbouring provinces are joined by a line. The number of lines connected to each point gives the number of neighbours $n_i$ of that province.
+:::
+
+# Fitting the models with R-INLA
+
+In all the models, the number of deaths in each province follows a Poisson distribution, $O_i \mid r_i \sim \mbox{Poisson}(E_i \, r_i)$, with $\log r_i = \alpha + \xi_i$. The models differ only in the **prior distribution of the random effects** $\xi_i$:
+
+| Model | Prior for $\xi_i$ | `model` in `f()` | Hyperparameters |
+|---|---|---|---|
+| iid | Unstructured | `"iid"` | $\tau_\xi$ |
+| iCAR | Spatial | `"besag"` | $\tau_\xi$ |
+| Leroux | Spatial + unstructured | `"besagproper2"` | $\tau_\xi$, $\lambda$ |
+| BYM2 | Spatial + unstructured | `"bym2"` | $\tau_\xi$, $\phi$ |
+
+## Prior distributions for the hyperparameters
+
+For the hyperparameters we use non-informative priors (the default options in the `bigDM` package):
+
+- a **uniform prior on the standard deviation** $\sigma = 1/\sqrt{\tau}$ for all the precision parameters (`sdunif`);
+- a **uniform prior on (0, 1)** for the parameters $\lambda$ (Leroux) and $\phi$ (BYM2) (`lunif`).
+
+Both are defined with the `"expression:"` syntax of INLA, which allows any user-defined prior to be specified:
+
+```{r}
+sdunif <- "expression:
+  logdens = -log_precision/2;
+  return(logdens)"
+
+lunif <- "expression:
+  a = 1;
+  b = 1;
+  beta = exp(theta)/(1+exp(theta));
+  logdens = lgamma(a+b)-lgamma(a)-lgamma(b)+(a-1)*log(beta)+(b-1)*log(1-beta);
+  log_jacobian = log(beta*(1-beta));
+  return(logdens+log_jacobian)"
+```
+
+## Model formulas
+
+The priors are assigned to each model with the argument `hyper` of the function `f()`. Note that the names of the hyperparameters depend on the model:
+
+```{r}
+f.iid <- O ~ 1 + f(ID.area, model="iid", 
+                   hyper=list(prec=list(prior=sdunif)))
+
+f.icar <- O ~ 1 + f(ID.area, model="besag", constr=TRUE, graph=W,
+                    hyper=list(prec=list(prior=sdunif)))
+
+f.leroux <- O ~ 1 + f(ID.area, model="besagproper2", constr=TRUE, graph=W,
+                      hyper=list(prec   = list(prior=sdunif),
+                                 lambda = list(prior=lunif)))
+
+f.bym2 <- O ~ 1 + f(ID.area, model="bym2", constr=TRUE, graph=W,
+                    hyper=list(prec = list(prior=sdunif),
+                               phi  = list(prior=lunif)))
+```
+
+::: {.callout-tip}
+- `graph = W` gives INLA the neighbourhood structure. The values of `ID.area` must correspond to the rows of `W`.
+- `constr = TRUE` imposes the **sum-to-zero constraint** on the random effects, so that they can be separated from the intercept $\alpha$. It is the default option for the iCAR and BYM2 models, and we also impose it in the Leroux model.
+:::
+
+Before fitting the models, we create a data frame with an **area identifier** `ID.area` from 1 to $S=48$. This identifier links each province with the corresponding row of the adjacency matrix `W`, which follows the order of the provinces in `SpainPROV`. Therefore, `ID.area` is defined as the position of each province in `SpainPROV`:
+
+```{r}
+Data.INLA <- Data |>
+  mutate(ID.area = match(Prov, SpainPROV$Prov)) |>
+  arrange(ID.area)
+
+all(Data.INLA$Prov == SpainPROV$Prov)
+```
+
+All the models are fitted with the same call to `inla()`. We define a small function to avoid repeating the code:
+
+```{r}
+fit_model <- function(formula) {
+  inla(formula, family="poisson",
+       data=Data.INLA, E=Data.INLA$E,
+       control.predictor = list(compute=TRUE),
+       control.compute   = list(dic=TRUE, waic=TRUE, 
+                                return.marginals.predictor=TRUE))
+}
+
+Models <- list(iid    = fit_model(f.iid),
+               iCAR   = fit_model(f.icar),
+               Leroux = fit_model(f.leroux),
+               BYM2   = fit_model(f.bym2))
+```
+
+| Argument | Meaning |
+|---|---|
+| `family = "poisson"` | Distribution of the observed cases $O_i$ |
+| `E = Data.INLA$E` | Offset: expected cases $E_i$ |
+| `control.predictor = list(compute = TRUE)` | Computes the posterior distribution of the relative risks $r_i$ |
+| `control.compute = list(dic = TRUE, waic = TRUE, ...)` | Computes the DIC and WAIC, and returns the posterior marginals of the relative risks |
+
+::: {.callout-note}
+The intercept $\alpha$ has the default prior of INLA: a Gaussian distribution with mean 0 and precision 0, that is, an **improper flat prior** on the whole real line. It expresses no prior information about the overall level of the log-risk, so its posterior distribution is driven by the data.
+:::
+
+# Model comparison
+
+The **DIC** (Deviance Information Criterion) and the **WAIC** (Watanabe-Akaike Information Criterion) measure the fit of each model, penalized by its complexity. **Lower values indicate better models.**
+
+```{r}
+Comparison <- data.frame(pD    = sapply(Models, function(x) x$dic$p.eff),
+                         DIC   = sapply(Models, function(x) x$dic$dic),
+                         WAIC  = sapply(Models, function(x) x$waic$waic))
+
+Comparison |>
+  mutate(across(c(pD, DIC, WAIC), \(x) round(x, 2)))
+```
+
+| Column | Meaning |
+|---|---|
+| `pD` | Effective number of parameters (model complexity) |
+| `DIC` | Deviance Information Criterion |
+| `WAIC` | Watanabe-Akaike Information Criterion |
+
+```{r}
+#| echo: false
+#| purl: false
+best.DIC  <- rownames(Comparison)[which.min(Comparison$DIC)]
+best.WAIC <- rownames(Comparison)[which.min(Comparison$WAIC)]
+```
+
+::: {.callout-note title="Interpretation"}
+The model with the lowest DIC is the `r best.DIC` model, and the model with the lowest WAIC is the `r best.WAIC` model. Differences of a few units between models are usually not relevant. Since the models perform similarly, in the rest of the example we use the **BYM2 model**, whose hyperparameters are easy to interpret.
+:::
+
+
+# Results of the BYM2 model
+
+```{r}
+Model <- Models$BYM2
+```
+
+## Hyperparameters
+
+The BYM2 model has two hyperparameters: the precision $\tau_\xi$ of the random effects and the mixing parameter $\phi$. Their posterior summaries are stored in `summary.hyperpar`, and their posterior marginal distributions in `marginals.hyperpar`:
+
+```{r}
+Model$summary.hyperpar |> round(3)
+```
+
+```{r}
+#| fig-cap: "Posterior marginal distributions of the precision $\\tau_\\xi$ (left) and the mixing parameter $\\phi$ (right) of the BYM2 model. The dashed lines show the posterior means."
+#| fig-width: 9
+#| fig-height: 3.5
+marg.prec <- Model$marginals.hyperpar[[1]]   # precision tau
+marg.phi  <- Model$marginals.hyperpar[[2]]   # mixing parameter phi
+
+post <- rbind(data.frame(inla.smarginal(marg.prec), param = "tau"),
+              data.frame(inla.smarginal(marg.phi),  param = "phi"))
+
+post$param <- factor(post$param,
+                     levels = c("tau", "phi"),
+                     labels = c("tau[xi]", "phi"))
+
+post.mean <- data.frame(param = factor(c("tau[xi]", "phi"), levels = c("tau[xi]", "phi")),
+                        mean  = Model$summary.hyperpar$mean)
+
+ggplot(post, aes(x = x, y = y)) +
+  geom_line(linewidth = 1, colour = "#1f4e79") +
+  geom_vline(data = post.mean, aes(xintercept = mean), linetype = "dashed") +
+  facet_wrap(~ param, scales = "free", labeller = label_parsed) +
+  labs(x = NULL, y = "Posterior density") +
+  theme_bw()
+```
+
+```{r}
+#| echo: false
+#| purl: false
+tau.mean <- Model$summary.hyperpar[1, "mean"]
+phi.mean <- Model$summary.hyperpar[2, "mean"]
+phi.low  <- Model$summary.hyperpar[2, "0.025quant"]
+phi.upp  <- Model$summary.hyperpar[2, "0.975quant"]
+```
+
+::: {.callout-note title="Interpretation"}
+- $\tau_\xi$ is the **precision** of the random effects: the larger its value, the smaller the variability of the log-risks between provinces. Its posterior mean is `r round(tau.mean, 2)`.
+- $\phi$ is the **proportion of the variability that is spatially structured**. Its posterior mean is `r round(phi.mean, 2)` (95% credible interval: `r round(phi.low, 2)` - `r round(phi.upp, 2)`).
+- The posterior distribution of $\phi$ shows how much the data inform about the spatial structure: a wide distribution indicates that it is difficult to separate the spatial and unstructured components.
+:::
+
+
+## Relative risks
+
+The posterior summaries of the relative risks $r_i$ are stored in `summary.fitted.values`, in the same order as `Data.INLA` (and `SpainPROV`). We add them, together with the data, to the cartography:
+
+```{r}
+Map <- SpainPROV |>
+  left_join(Data.INLA, by = "Prov") |>
+  mutate(RR    = Model$summary.fitted.values$mean,
+         RR.sd = Model$summary.fitted.values$sd)
+
+Map |> st_drop_geometry() |> head()
+```
+
+We map the SMRs and the posterior means of the relative risks using the same cut points and colour palette:
+
+```{r}
+#| fig-cap: "SMRs (left) and posterior means of the relative risks obtained with the BYM2 model (right). Lung cancer mortality in females, year 2024."
+#| fig-width: 9
+#| fig-height: 4
+breaks <- c(-Inf, 0.77, 0.83, 0.91, 1, 1.1, 1.2, 1.3, Inf)
+lab <- c("< 0.77", "[0.77, 0.83)", "[0.83, 0.91)", "[0.91, 1.00)",
+         "[1.00, 1.10)", "[1.10, 1.20)", "[1.20, 1.30)", "\u2265 1.30")
+
+paleta <- brewer.pal(8, "RdYlGn")[8:1]
+
+tm_shape(Map) +
+  tm_polygons(fill = c("SMR", "RR"),
+              fill.free = FALSE,
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"))) +
+  tm_layout(panel.labels = c("SMR", "Relative risks (BYM2)"))
+```
+
+The smoothing effect of the model is clearer when the SMRs and the relative risks are plotted against each other. Each point is a province:
+
+```{r}
+#| fig-cap: "SMRs versus posterior means of the relative risks (BYM2 model)."
+#| fig-width: 6
+#| fig-height: 5
+ggplot(Map, aes(x = SMR, y = RR)) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed") +
+  geom_point(alpha = 0.6, colour = "#1f4e79") +
+  labs(x = "SMR", y = "Relative risk (BYM2)") +
+  coord_equal(xlim=c(0.3,1.4), ylim=c(0.3,1.4)) +
+  theme_bw()
+```
+
+::: {.callout-note title="Interpretation"}
+The relative risks are **shrunk towards 1** with respect to the SMRs. The shrinkage is stronger in the provinces with few expected cases, where the SMRs are less reliable.
+:::
+
+## Posterior exceedance probabilities
+
+The probability that the relative risk of each province is greater than one, $P(r_i > 1 \mid \mathbf{O})$, is computed from the posterior marginal distributions of the relative risks with the function `inla.pmarginal()`:
+
+```{r}
+Map <- Map |>
+  mutate(Prob = sapply(Model$marginals.fitted.values,
+                       function(x) 1 - inla.pmarginal(1, x)))
+```
+
+```{r}
+#| fig-cap: "Posterior exceedance probabilities $P(r_i > 1 \\mid \\mathbf{O})$ obtained with the BYM2 model. Lung cancer mortality in females, year 2024."
+#| fig-width: 5
+#| fig-height: 4
+breaks.prob <- c(0, 0.1, 0.2, 0.8, 0.9, 1)
+lab.prob <- c("[0, 0.1)", "[0.1, 0.2)", "[0.2, 0.8)", "[0.8, 0.9)", "[0.9, 1]")
+
+paleta.prob <- brewer.pal(5, "Blues")
+
+tm_shape(Map) +
+  tm_polygons(fill = "Prob",
+              fill.scale = tm_scale_intervals(breaks = breaks.prob,
+                                              values = paleta.prob,
+                                              labels = lab.prob),
+              fill.legend = tm_legend(title = "Probability", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE))
+```
+
+::: {.callout-note title="Interpretation"}
+- Provinces with $P(r_i > 1 \mid \mathbf{O}) > 0.9$ (in dark blue) show a **significant excess of risk**.
+- Provinces with $P(r_i > 1 \mid \mathbf{O}) < 0.1$ (in the lightest blue) show a **significantly lower risk** than the whole of Spain.
+:::
+
+
+## Posterior distribution of the relative risk of a province
+
+The maps above summarize, for each province, the whole posterior distribution of its relative risk $r_i$ with a single value: the posterior mean (map of relative risks) or the probability $P(r_i > 1 \mid \mathbf{O})$ (map of exceedance probabilities). As an example, we represent the posterior distribution of the relative risk of **Navarre**:
+
+```{r}
+id <- which(Map$Prov=="31")    # Navarre (INE code 31)
+
+Model$summary.fitted.values[id,]
+```
+
+```{r}
+#| echo: false
+#| purl: false
+#| fig-cap: "Posterior distribution of the relative risk of Navarre (BYM2 model). The dashed line shows the posterior mean, and the shaded area corresponds to the probability that the relative risk is greater than one."
+#| fig-width: 6
+#| fig-height: 4
+marg.RR <- inla.smarginal(Model$marginals.fitted.values[[id]]) |>
+  as.data.frame()
+
+ggplot(marg.RR, aes(x = x, y = y)) +
+  geom_area(data = subset(marg.RR, x >= 1), fill = "#1f4e79", alpha = 0.3) + 
+  geom_line(linewidth = 1, colour = "#1f4e79") +
+  geom_vline(xintercept = as.numeric(Model$summary.fitted.values[id,"mean"]),
+             linetype = "dashed") +
+  geom_vline(xintercept = 1, colour = "red") +
+  labs(title = "Navarra", x = "Relative risk", y = "Posterior density") +
+  theme_bw()
+```
+
+::: {.callout-note title="Interpretation"}
+- The posterior mean of the relative risk of Navarre (dashed line) is `r round(Map$RR[id], 2)`, the value shown in the map of relative risks.
+- The shaded area to the right of $r_i = 1$ (red line) is the posterior exceedance probability $P(r_i > 1 \mid \mathbf{O}) =$ `r round(Map$Prob[id], 2)`, the value shown in the map of exceedance probabilities.
+:::
+
+# Summary of the workflow
+
+| Step | Function | Result |
+|---|---|---|
+| Expected cases and SMRs | `group_by()` + `summarise()` | $O_i$, $E_i$, $\mbox{SMR}_i$ |
+| Neighbours by contiguity | `spdep::poly2nb()` | List of neighbours |
+| Connect isolated areas | `bigDM::connect_subgraphs()` | Connected graph and adjacency matrix $\mathbf{W}$ |
+| Model formulas | `f(ID.area, model = ..., graph = W, hyper = ...)` | iid, iCAR, Leroux, BYM2 |
+| Model fitting | `inla(..., family = "poisson", E = ...)` | Posterior distributions |
+| Model comparison | `$dic$dic`, `$waic$waic` | DIC and WAIC |
+| Relative risks | `$summary.fitted.values` | Posterior means of $r_i$ |
+| Exceedance probabilities | `inla.pmarginal()` | $P(r_i > 1 \mid \mathbf{O})$ |
