@@ -1,0 +1,536 @@
+---
+title: "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone"
+author: "Aritz Adin and Tomás Goicoa"
+date: 2026-12-22
+date-format: "MMM/YYYY"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-copy: true
+    embed-resources: true
+solutions: false    # set to false to hide the solutions
+execute:
+  warning: false
+  message: false
+---
+
+# Objectives
+
+In this exercise you will replicate the analyses of Examples 4.2 and 4.3 with **mortality from all cancers in males** in the **basic health zones** (*zonas básicas de salud*, ZBS) of Navarre during the period 2010--2022:
+
+- **Spatial analysis**: compute the observed and expected cases and the SMRs for the whole period, and fit spatial models (iid, iCAR, Leroux and BYM2) with `R-INLA`.
+- **Spatio-temporal analysis**: fit the additive model and the models with Type I, II, III and IV interactions with `bigDM`, and describe the spatial pattern, the temporal trend and the area-specific evolution of the risks.
+
+Try to solve each task on your own before opening the solution.
+
+# Packages
+
+```{r}
+library(bigDM)
+library(dplyr)
+library(ggplot2)
+library(INLA)
+library(RColorBrewer)
+library(sf)
+library(spdep)
+library(tmap)
+```
+
+# Description of the data
+
+The file `NavarraZBS_AllCancer.Rdata` contains two objects:
+
+- `carto.ZBS`: an `sf` object with the cartography of the 59 basic health zones of Navarre (ZBS definition of 2022), with the variables `ID.ZBS` (identifier) and `Name.ZBS` (name).
+- `AllCancer`: a data frame with the number of **observed** (`O`) and **expected** (`E`) deaths from all malignant neoplasms (ICD-10 codes C00--C97) by sex (`Sex`), year (`Year`) and basic health zone (`ID.ZBS`).
+
+```{r}
+load(url("https://raw.githubusercontent.com/aritz-adin/MUSIGT_2026-27/main/data/NavarraZBS_AllCancer.Rdata"))
+
+carto.ZBS <- carto.ZBS |>
+  arrange(ID.ZBS)
+
+AllCancer.M <- AllCancer |>
+  filter(Sex == "Males")
+
+head(AllCancer.M)
+```
+
+::: {.callout-note title="About the data"}
+- The expected cases have been computed by **indirect standardization**, using the reference rates by sex and age group of Navarre for the **whole period** 2010--2022 (as in Example 4.3).
+- For the spatial analysis (Part I), the observed and expected cases of the whole period can be obtained by **summing** the values of each year for each ZBS.
+:::
+
+# Part I: spatial analysis
+
+In this part we analyse the risk of each ZBS for the **whole period** 2010--2022.
+
+## Observed cases, expected cases and SMRs
+
+Compute the number of observed and expected deaths of each ZBS for the whole period, and the corresponding SMRs. Then, draw a map of the SMRs (use cut points symmetric on the log scale, adapted to the range of the SMRs), and use the interactive mode of `tmap` to zoom in on Pamplona and its surroundings, where the ZBS are much smaller.
+
+- How many deaths are observed, on average, in each ZBS?
+- Which ZBS have the highest and the lowest SMRs? How many deaths are observed and expected in them?
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+Data <- AllCancer.M |>
+  summarise(O = sum(O),
+            E = sum(E),
+            .by = ID.ZBS) |>
+  mutate(SMR = O/E)
+
+summary(Data$O)
+```
+- The number of deaths per ZBS varies from `r min(Data$O)` to `r max(Data$O)`, with a median of `r median(Data$O)`. These numbers are much smaller than those of the provinces, so the SMRs are much more **variable**.
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+breaks <- c(-Inf, 0.83, 0.91, 0.95, 1, 1.05, 1.1, 1.2, Inf)
+lab <- c("< 0.83", "[0.83, 0.91)", "[0.91, 0.95)", "[0.95, 1.00)",
+         "[1.00, 1.05)", "[1.05, 1.10)", "[1.10, 1.20)", "\u2265 1.20")
+paleta <- brewer.pal(8, "RdYlGn")[8:1]
+
+Map <- carto.ZBS |>
+  left_join(Data, by = "ID.ZBS")
+
+tm_shape(Map) +
+  tm_polygons(fill = "SMR",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "SMR", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE))
+```
+- ZBS with the highest and the lowest SMRs:
+
+```{r}
+Data |>
+  left_join(st_drop_geometry(carto.ZBS), by = "ID.ZBS") |>
+  select(Name.ZBS, O, E, SMR) |>
+  arrange(SMR) |>
+  slice(c(1:3, (n()-2):n()))
+```
+:::
+:::
+
+## Neighbourhood structure
+
+Compute the neighbours of each ZBS by contiguity with the `poly2nb()` function of the `spdep` package.
+
+- Are there isolated ZBS or disconnected components? Is it necessary to connect them?
+- Obtain the list of neighbours and the adjacency matrix `W` with `connect_subgraphs()`, as in Example 4.2, and draw the neighbourhood graph.
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+nb <- poly2nb(carto.ZBS)
+summary(nb)
+
+n.comp.nb(nb)$nc     # number of disconnected components
+```
+
+All the ZBS have at least one neighbour and the graph has a single connected component, so it is **not necessary** to connect any ZBS. Even so, we use `connect_subgraphs()` to obtain the list of neighbours and the adjacency matrix in the same way as in Example 4.2 (in this case, the graph is not modified):
+
+```{r}
+graph <- connect_subgraphs(carto.ZBS, ID.area = "ID.ZBS")
+
+W <- graph$W
+carto.nb <- graph$nb
+summary(carto.nb)
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+coords <- st_centroid(st_geometry(carto.ZBS), of_largest_polygon = TRUE)
+
+plot(carto.ZBS$geometry)
+plot(carto.nb, coords, pch = 19, cex = 0.5, col = "red", add = TRUE)
+```
+:::
+:::
+
+## Spatial models with R-INLA
+
+Fit the iid, iCAR, Leroux and BYM2 models with `R-INLA` and compare them using the DIC and WAIC criteria.
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+sdunif <- "expression:
+  logdens = -log_precision/2;
+  return(logdens)"
+
+lunif <- "expression:
+  a = 1;
+  b = 1;
+  beta = exp(theta)/(1+exp(theta));
+  logdens = lgamma(a+b)-lgamma(a)-lgamma(b)+(a-1)*log(beta)+(b-1)*log(1-beta);
+  log_jacobian = log(beta*(1-beta));
+  return(logdens+log_jacobian)"
+
+f.iid <- O ~ 1 + f(ID.area, model="iid",
+                   hyper=list(prec=list(prior=sdunif)))
+
+f.icar <- O ~ 1 + f(ID.area, model="besag", constr=TRUE, graph=W,
+                    hyper=list(prec=list(prior=sdunif)))
+
+f.leroux <- O ~ 1 + f(ID.area, model="besagproper2", constr=TRUE, graph=W,
+                      hyper=list(prec   = list(prior=sdunif),
+                                 lambda = list(prior=lunif)))
+
+f.bym2 <- O ~ 1 + f(ID.area, model="bym2", constr=TRUE, graph=W,
+                    hyper=list(prec = list(prior=sdunif),
+                               phi  = list(prior=lunif)))
+```
+
+```{r}
+Data.INLA <- Data |>
+  mutate(ID.area = match(ID.ZBS, carto.ZBS$ID.ZBS)) |>
+  arrange(ID.area)
+
+all(Data.INLA$ID.ZBS == carto.ZBS$ID.ZBS)
+
+fit_model <- function(formula) {
+  inla(formula, family="poisson",
+       data=Data.INLA, E=Data.INLA$E,
+       control.predictor = list(compute=TRUE),
+       control.compute   = list(dic=TRUE, waic=TRUE,
+                                return.marginals.predictor=TRUE))
+}
+
+Models <- list(iid    = fit_model(f.iid),
+               iCAR   = fit_model(f.icar),
+               Leroux = fit_model(f.leroux),
+               BYM2   = fit_model(f.bym2))
+
+Comparison <- data.frame(pD    = sapply(Models, function(x) x$dic$p.eff),
+                         DIC   = sapply(Models, function(x) x$dic$dic),
+                         WAIC  = sapply(Models, function(x) x$waic$waic))
+
+Comparison |>
+  mutate(across(c(pD, DIC, WAIC), \(x) round(x, 2)))
+```
+
+- The model with the lowest DIC is the `r rownames(Comparison)[which.min(Comparison$DIC)]` model, and the model with the lowest WAIC is the `r rownames(Comparison)[which.min(Comparison$WAIC)]` model.
+:::
+:::
+
+
+## Relative risks and exceedance probabilities
+
+Using the model selected in the previous task:
+
+- Map the SMRs and the posterior means of the relative risks side by side, and draw a scatter plot of the SMRs against the relative risks.
+- Map the posterior exceedance probabilities $P(r_i > 1 \mid \mathbf{O})$.
+- Which ZBS show a significant excess of risk?
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+Model <- Models$iCAR
+
+Map <- carto.ZBS |>
+  left_join(Data.INLA, by = "ID.ZBS") |>
+  mutate(RR   = Model$summary.fitted.values$mean,
+         Prob = sapply(Model$marginals.fitted.values,
+                       function(x) 1 - inla.pmarginal(1, x)))
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 4.5
+tm_shape(Map) +
+  tm_polygons(fill = c("SMR", "RR"),
+              fill.free = FALSE,
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE)) +
+  tm_layout(panel.labels = c("SMR", "Relative risks (iCAR)"))
+```
+
+```{r}
+#| fig-width: 5
+#| fig-height: 5
+ggplot(Map, aes(x = SMR, y = RR)) +
+  geom_abline(intercept = 0, slope = 1, linetype = "dashed") +
+  geom_point(alpha = 0.6, colour = "#1f4e79") +
+  labs(x = "SMR", y = "Relative risk (iCAR)") +
+  coord_equal() +
+  theme_bw()
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 5
+breaks.prob <- c(0, 0.1, 0.2, 0.8, 0.9, 1)
+lab.prob <- c("[0, 0.1)", "[0.1, 0.2)", "[0.2, 0.8)", "[0.8, 0.9)", "[0.9, 1]")
+paleta.prob <- brewer.pal(5, "Blues")
+
+tm_shape(Map) +
+  tm_polygons(fill = "Prob",
+              fill.scale = tm_scale_intervals(breaks = breaks.prob,
+                                              values = paleta.prob,
+                                              labels = lab.prob),
+              fill.legend = tm_legend(title = "Probability", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE))
+
+Map |>
+  st_drop_geometry() |>
+  filter(Prob > 0.9) |>
+  select(Name.ZBS, O, E, SMR, RR, Prob) |>
+  arrange(desc(Prob))
+```
+
+- The map of the relative risks is much **smoother** than the map of the SMRs: the extreme SMRs of the ZBS with few deaths are shrunk towards the risk of their neighbours (points far from the diagonal in the scatter plot).
+:::
+:::
+
+# Part II: spatio-temporal analysis
+
+In this part we analyse the risk of each ZBS and **each year** of the period 2010--2022.
+
+## Temporal evolution of the SMRs
+
+Compute the SMRs of each ZBS and year, and represent their temporal evolution (as in Example 4.3). Highlight three ZBS of your choice.
+
+- Are the yearly SMRs more or less variable than those of the provinces in Example 4.3? Why?
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+We highlight the ZBS with the largest, the median and the smallest number of expected cases:
+
+```{r}
+Data.ST <- AllCancer.M |>
+  mutate(SMR = O/E) |>
+  arrange(Year, ID.ZBS)
+
+E.ZBS <- Data.ST |>
+  summarise(E = sum(E), .by = ID.ZBS) |>
+  arrange(E)
+
+highlight <- E.ZBS$ID.ZBS[c(nrow(E.ZBS), ceiling(nrow(E.ZBS)/2), 1)]
+names(highlight) <- carto.ZBS$Name.ZBS[match(highlight, carto.ZBS$ID.ZBS)]
+highlight
+```
+
+```{r}
+#| fig-width: 8
+#| fig-height: 4
+Data.plot <- Data.ST |>
+  mutate(Highlight = names(highlight)[match(ID.ZBS, highlight)])
+
+ggplot(Data.plot, aes(x = Year, y = SMR, group = ID.ZBS)) +
+  geom_line(colour = "grey75", linewidth = 0.4) +
+  geom_line(data = filter(Data.plot, !is.na(Highlight)),
+            aes(colour = Highlight), linewidth = 0.9) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  labs(x = "Year", y = "SMR", colour = NULL) +
+  theme_bw()
+```
+:::
+:::
+
+## Spatio-temporal models with bigDM
+
+Fit the additive model and the models with Type I, II, III and IV interactions with `STCAR_INLA()` (BYM2 spatial effect and RW1 temporal effect), and compare them using the DIC and WAIC criteria.
+
+- Which model would you select?
+- Is there evidence of space-time interaction?
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+#| output: false
+interactions <- c(Additive = "none",
+                  TypeI    = "TypeI",
+                  TypeII   = "TypeII",
+                  TypeIII  = "TypeIII",
+                  TypeIV   = "TypeIV")
+
+Models.ST <- lapply(interactions, function(x) {
+  STCAR_INLA(carto=carto.ZBS, data=as.data.frame(Data.ST),
+             ID.area="ID.ZBS", ID.year="Year", O="O", E="E",
+             spatial="BYM2", temporal="rw1",
+             interaction=x,
+             model="global", inla.mode="compact")
+})
+```
+
+```{r}
+Comparison.ST <- data.frame(pD    = sapply(Models.ST, function(x) x$dic$p.eff),
+                            DIC   = sapply(Models.ST, function(x) x$dic$dic),
+                            WAIC  = sapply(Models.ST, function(x) x$waic$waic))
+
+Comparison.ST |>
+  mutate(across(c(pD, DIC, WAIC), \(x) round(x, 2)))
+```
+
+- The model with the lowest DIC is the `r rownames(Comparison.ST)[which.min(Comparison.ST$DIC)]` model, and the model with the lowest WAIC is the `r rownames(Comparison.ST)[which.min(Comparison.ST$WAIC)]` model.
+:::
+:::
+
+## Spatial pattern and temporal trend
+
+Using the model selected in the previous task, represent:
+
+- the posterior medians of the spatial pattern $\exp(\xi_i)$ and the posterior probabilities $P(\exp(\xi_i) > 1 \mid \mathbf{O})$;
+- the posterior medians of the temporal trend $\exp(\gamma_t)$, with 95% credible intervals.
+
+Compare the spatial pattern with the map of relative risks of Part I.
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+Model.ST <- Models.ST$TypeIII
+
+S <- nrow(carto.ZBS)
+
+## Spatial pattern exp(xi_i) ##
+Spatial.marg <- lapply(Model.ST$marginals.random$ID.area[1:S],
+                       function(x) inla.tmarginal(exp, x))
+
+Spatial <- data.frame(ID.ZBS      = unique(Model.ST$.args$data$Area),
+                      post.median = sapply(Spatial.marg, function(x) inla.qmarginal(0.5, x)),
+                      post.prob   = sapply(Spatial.marg, function(x) 1-inla.pmarginal(1, x)))
+
+## Temporal trend exp(gamma_t) ##
+Temporal.marg <- lapply(Model.ST$marginals.random$ID.year,
+                        function(x) inla.tmarginal(exp, x))
+
+Temporal <- data.frame(Year        = as.numeric(unique(Model.ST$.args$data$Year)),
+                       post.median = sapply(Temporal.marg, function(x) inla.qmarginal(0.5, x)),
+                       post.q1     = sapply(Temporal.marg, function(x) inla.qmarginal(0.025, x)),
+                       post.q2     = sapply(Temporal.marg, function(x) inla.qmarginal(0.975, x)))
+```
+
+```{r}
+#| fig-width: 9
+#| fig-height: 4
+Map.spatial <- carto.ZBS |>
+  left_join(Spatial, by = "ID.ZBS")
+
+tm_shape(Map.spatial) +
+  tm_polygons(fill = c("post.median", "post.prob"),
+              fill.free = TRUE,
+              fill.scale = list(tm_scale_intervals(breaks = breaks,
+                                                   values = paleta,
+                                                   labels = lab),
+                                tm_scale_intervals(breaks = breaks.prob,
+                                                   values = paleta.prob,
+                                                   labels = lab.prob)),
+              fill.legend = list(tm_legend(title = "exp(xi)", reverse = TRUE,
+                                           position = tm_pos_out("right", "center"),
+                                           frame = FALSE),
+                                 tm_legend(title = "Prob", reverse = TRUE,
+                                           position = tm_pos_out("right", "center"),
+                                           frame = FALSE))) +
+  tm_layout(panel.labels = c("Spatial pattern", "Exceedance probabilities"))
+```
+
+```{r}
+#| fig-width: 6
+#| fig-height: 4
+ggplot(Temporal, aes(x = Year, y = post.median)) +
+  geom_ribbon(aes(ymin = post.q1, ymax = post.q2), fill = "#1f4e79", alpha = 0.2) +
+  geom_line(linewidth = 1, colour = "#1f4e79") +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  labs(x = "Year", y = expression(exp(gamma[t]))) +
+  theme_bw()
+```
+
+- The spatial pattern is very similar to the map of relative risks of Part I: both describe the risk of each ZBS over the whole period.
+- The temporal trend shows how the risk of the whole of Navarre has evolved during the period 2010--2022.
+:::
+:::
+
+## Relative risks and exceedance probabilities by year
+
+Map the posterior medians of the relative risks and the exceedance probabilities $P(r_{it} > 1 \mid \mathbf{O})$ for the years 2010, 2012, 2014, 2016, 2018, 2020 and 2022.
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+Results <- Data.ST |>
+  mutate(RR    = Model.ST$summary.fitted.values$`0.5quant`,
+         RR.q1 = Model.ST$summary.fitted.values$`0.025quant`,
+         RR.q2 = Model.ST$summary.fitted.values$`0.975quant`,
+         Prob  = sapply(Model.ST$marginals.fitted.values,
+                        function(x) 1 - inla.pmarginal(1, x)))
+
+Map.years <- carto.ZBS |>
+  left_join(Results, by = "ID.ZBS") |>
+  filter(Year %in% c(2010, 2012, 2014, 2016, 2018, 2020, 2022))
+```
+
+```{r}
+#| fig-width: 10
+#| fig-height: 3.5
+tm_shape(Map.years) +
+  tm_polygons(fill = "RR",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "RR", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE)) +
+  tm_facets_wrap(by = "Year", nrow = 2, ncol = 4)
+
+tm_shape(Map.years) +
+  tm_polygons(fill = "Prob",
+              fill.scale = tm_scale_intervals(breaks = breaks.prob,
+                                              values = paleta.prob,
+                                              labels = lab.prob),
+              fill.legend = tm_legend(title = "Prob", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE)) +
+  tm_facets_wrap(by = "Year", nrow = 2, ncol = 4)
+```
+
+::: {.callout-note}
+`Results` can be built directly from `Data.ST` because both are sorted by year and ZBS, which is the order used by `STCAR_INLA()` (see `Model.ST$.args$data`).
+:::
+:::
+:::
+
+## Area-specific temporal evolution
+
+Represent the temporal evolution of the relative risks of the three ZBS highlighted before, with their 95% credible intervals and the SMRs.
+
+- Compare the width of the credible intervals in the three ZBS. Why are they so different?
+
+::: {.content-visible when-meta="solutions"}
+::: {.callout-tip collapse="true" title="Solution"}
+```{r}
+#| fig-width: 10
+#| fig-height: 3.5
+RR.evolution <- Results |>
+  filter(ID.ZBS %in% highlight) |>
+  mutate(Name = factor(names(highlight)[match(ID.ZBS, highlight)],
+                       levels = names(highlight)))
+
+ggplot(RR.evolution, aes(x = Year)) +
+  geom_ribbon(aes(ymin = RR.q1, ymax = RR.q2), fill = "#1f4e79", alpha = 0.2) +
+  geom_line(aes(y = SMR, colour = "SMR"), linewidth = 0.5) +
+  geom_line(aes(y = RR, colour = "Relative risk"), linewidth = 0.8) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  scale_colour_manual(values = c("Relative risk" = "#1f4e79", "SMR" = "red")) +
+  facet_wrap(~ Name, ncol = 3) +
+  labs(x = "Year", y = "Relative risk", colour = NULL) +
+  theme_bw() +
+  theme(legend.position = "top")
+```
+
+- In the ZBS with few expected cases, the SMRs fluctuate strongly from year to year, while the relative risks are strongly smoothed and the credible intervals are much wider: the estimates borrow most of their information from neighbouring ZBS.
+- In the Type III interaction model, the interaction term is spatially structured but **independent between years**: each year has its own spatial pattern, so the area-specific evolutions are not necessarily smooth and may change from one year to the next (unlike in the Type II and IV models).
+:::
+:::

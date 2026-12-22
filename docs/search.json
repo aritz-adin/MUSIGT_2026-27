@@ -1,345 +1,72 @@
 [
   {
-    "objectID": "index.html#análisis-y-predicción-estadística-de-datos-espacio-temporales",
-    "href": "index.html#análisis-y-predicción-estadística-de-datos-espacio-temporales",
-    "title": "Practical sessions with R",
-    "section": "Análisis y Predicción Estadística de Datos Espacio-Temporales",
-    "text": "Análisis y Predicción Estadística de Datos Espacio-Temporales\nMáster en Sistemas de Información Geográfica y Teledetección · Academic year 2026-27\nLecturers: Aritz Adin and Tomás Goicoa (Universidad Pública de Navarra)\n\n\n\n\nChapter 3: Cokriging\nExamples (guided practicals with commented code)\n\n\n\n\nDescription\n\n\n\n\n📘 Example 3.1\nMeuse data: direct and cross-semivariograms, linear model of coregionalization\n\n\n📘 Example 3.2\nMeuse data: co-kriging prediction\n\n\n📘 Example 3.3\nNavarre weather stations: co-kriging of maximum temperature\n\n\n\nExercises (to be solved by the students)\n\n\n\n\nDescription\n\n\n\n\n✏️ Exercise 3.1\nMeuse data: co-kriging of cadmium using copper\n\n\n✏️ Exercise 3.2\nNavarre weather stations: co-kriging vs. universal kriging\n\n\n\n\n\n\nChapter 4: Disease mapping\nExamples (guided practicals with commented code)\n\n\n\n\nDescription\n\n\n\n\n📘 Example 4.1\nLung cancer mortality in Spain: crude rates, expected cases and SMRs\n\n\n📘 Example 4.2\nLung cancer mortality in Spain: spatial models with R-INLA\n\n\n\n\n\n\nRequirements\nThe practical sessions use the following R packages:\ninstall.packages(c(\"bigDM\", \"dplyr\", \"ggplot2\", \"gstat\", \"mapSpain\", \"RColorBrewer\", \"sf\", \"sp\", \"spdep\", \"tmap\"))\nThe INLA package is not available from CRAN. It can be installed from its own repository:\ninstall.packages(\"INLA\", repos = c(getOption(\"repos\"),\n                 INLA = \"https://inla.r-inla-download.org/R/stable\"), dep = TRUE)\n\n\n\nReferences\n\nAdin, A., Orozco-Acosta, E., & Ugarte, M. D. (2026). bigDM: Scalable Bayesian Disease Mapping Models for High-Dimensional Data. R package version 0.5.9. https://github.com/spatialstatisticsupna/bigDM\nBivand, R. S., Pebesma, E., & Gómez-Rubio, V. (2013). Applied Spatial Data Analysis with R (2nd ed.). Springer. https://asdar-book.org/\nBivand, R. (2022). “R Packages for Analyzing Spatial Data: A Comparative Case Study with Areal Data.” Geographical Analysis, 54(3), 488-518. https://doi.org/10.1111/gean.12319\nPebesma, E. J. (2004). “Multivariable geostatistics in S: the gstat package.” Computers & Geosciences, 30(7), 683-691. https://doi.org/10.1016/j.cageo.2004.03.012\nPebesma, E. (2018). “Simple Features for R: Standardized Support for Spatial Vector Data.” The R Journal, 10(1), 439-446. https://doi.org/10.32614/RJ-2018-009\nPebesma, E., & Bivand, R. (2023). Spatial Data Science: With Applications in R. Chapman & Hall/CRC. https://r-spatial.org/book\nRue, H., Martino, S., & Chopin, N. (2009). “Approximate Bayesian inference for latent Gaussian models by using integrated nested Laplace approximations.” Journal of the Royal Statistical Society: Series B, 71(2), 319-392. https://doi.org/10.1111/j.1467-9868.2008.00700.x\nTennekes M (2018). “tmap: Thematic Maps in R.” Journal of Statistical Software, 84(6), 1-39. https://doi.org/10.18637/jss.v084.i06"
-  },
-  {
-    "objectID": "Chapter4_Example1.html",
-    "href": "Chapter4_Example1.html",
-    "title": "Example 4.1: Lung cancer mortality in Spain. Crude rates, expected cases and SMRs",
+    "objectID": "Chapter4_Exercise1.html",
+    "href": "Chapter4_Exercise1.html",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
     "section": "",
-    "text": "In this example we will:\n\nExplore the lung, bronchus and trachea cancer mortality data (ICD-10 codes C33-C34) in the 48 provinces of continental Spain and the Balearic Islands during the period 1989-2024, for males and females separately.\nCompute and map the crude mortality rates by province.\nCompute the expected number of deaths by indirect standardization.\nCompute and map the standardized mortality ratios (SMRs).\n\n\n\n\n\n\n\nTipR script\n\n\n\nYou can download the R script with all the code of this example and follow it step by step in RStudio:\n Download the R script"
+    "text": "In this exercise you will replicate the analyses of Examples 4.2 and 4.3 with mortality from all cancers in males in the basic health zones (zonas básicas de salud, ZBS) of Navarre during the period 2010–2022:\n\nSpatial analysis: compute the observed and expected cases and the SMRs for the whole period, and fit spatial models (iid, iCAR, Leroux and BYM2) with R-INLA.\nSpatio-temporal analysis: fit the additive model and the models with Type I, II, III and IV interactions with bigDM, and describe the spatial pattern, the temporal trend and the area-specific evolution of the risks.\n\nTry to solve each task on your own before opening the solution."
   },
   {
-    "objectID": "Chapter4_Example1.html#reference-rates",
-    "href": "Chapter4_Example1.html#reference-rates",
-    "title": "Example 4.1: Lung cancer mortality in Spain. Crude rates, expected cases and SMRs",
-    "section": "5.1 Reference rates",
-    "text": "5.1 Reference rates\nWe compute the reference rates \\(R_j\\) for each sex and age group \\(j\\) using all provinces and years (internal standardization):\n\\[R_j = \\frac{\\sum_{i=1}^S O_{ij}}{\\sum_{i=1}^S P_{ij}}, \\qquad j=1,\\ldots,J.\\]\n\nref.rates &lt;- LungCancer |&gt;\n  group_by(Sex, Age.group) |&gt;\n  summarise(R = sum(Deaths)/sum(Pop),\n            .groups = \"drop\")\n\nref.rates\n\n# A tibble: 36 × 3\n   Sex   Age.group               R\n   &lt;fct&gt; &lt;fct&gt;               &lt;dbl&gt;\n 1 Males [0,4) years   0.000000139\n 2 Males [5,9) years   0.000000152\n 3 Males [10,14) years 0.000000258\n 4 Males [15,19) years 0.000000681\n 5 Males [20,24) years 0.00000136 \n 6 Males [25,29) years 0.00000324 \n 7 Males [30,34) years 0.0000111  \n 8 Males [35,39) years 0.0000379  \n 9 Males [40,44) years 0.000112   \n10 Males [45,49) years 0.000285   \n# ℹ 26 more rows\n\n\n\nggplot(ref.rates, aes(x = Age.group, y = 1e5*R, colour = Sex, group = Sex)) +\n  geom_line() +\n  geom_point() +\n  labs(x = \"Age group\", y = \"Deaths per 100,000 inhabitants\") +\n  theme_bw() +\n  theme(axis.text.x = element_text(angle = 45, hjust = 1))\n\n\n\n\nReference rates of lung cancer mortality (deaths per 100,000 inhabitants) by age group and sex, period 1989-2024.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nLung cancer mortality increases sharply with age, and it is much higher in males. For example, in the oldest age group (\\(85+\\) years) the reference rate is 405 deaths per 100,000 inhabitants in males and 62 deaths per 100,000 inhabitants in females."
+    "objectID": "Chapter4_Exercise1.html#observed-cases-expected-cases-and-smrs",
+    "href": "Chapter4_Exercise1.html#observed-cases-expected-cases-and-smrs",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "4.1 Observed cases, expected cases and SMRs",
+    "text": "4.1 Observed cases, expected cases and SMRs\nCompute the number of observed and expected deaths of each ZBS for the whole period, and the corresponding SMRs. Then, draw a map of the SMRs (use cut points symmetric on the log scale, adapted to the range of the SMRs), and use the interactive mode of tmap to zoom in on Pamplona and its surroundings, where the ZBS are much smaller.\n\nHow many deaths are observed, on average, in each ZBS?\nWhich ZBS have the highest and the lowest SMRs? How many deaths are observed and expected in them?"
   },
   {
-    "objectID": "Chapter4_Example1.html#expected-cases",
-    "href": "Chapter4_Example1.html#expected-cases",
-    "title": "Example 4.1: Lung cancer mortality in Spain. Crude rates, expected cases and SMRs",
-    "section": "5.2 Expected cases",
-    "text": "5.2 Expected cases\nThe expected number of deaths in each province is computed as\n\\[E_i = \\sum_{j=1}^J R_j \\times P_{ij}.\\]\n\nData &lt;- LungCancer |&gt;\n  group_by(Sex, Prov, Age.group) |&gt;\n  summarise(Deaths = sum(Deaths),\n            Pop = sum(Pop),\n            .groups = \"drop\") |&gt;\n  left_join(ref.rates, by = c(\"Sex\", \"Age.group\")) |&gt;\n  group_by(Sex, Prov) |&gt;\n  summarise(O = sum(Deaths),\n            E = sum(R*Pop),\n            .groups = \"drop\")\n\nhead(Data)\n\n# A tibble: 6 × 4\n  Sex   Prov      O      E\n  &lt;fct&gt; &lt;chr&gt; &lt;dbl&gt;  &lt;dbl&gt;\n1 Males 01     3613  4187.\n2 Males 02     4397  5239.\n3 Males 03    20250 23141.\n4 Males 04     6975  6841.\n5 Males 05     2520  3120.\n6 Males 06    11504  9119.\n\n\n\n\n\nColumn\nMeaning\nNotation\n\n\n\n\nO\nObserved number of deaths in the province\n\\(O_i\\)\n\n\nE\nExpected number of deaths in the province\n\\(E_i\\)\n\n\n\n\n\n\n\n\n\nTip\n\n\n\nWith internal standardization, the total number of observed and expected cases coincide for each sex: \\(\\sum_i O_i = \\sum_i E_i\\).\n\n\n\nData |&gt;\n  group_by(Sex) |&gt;\n  summarise(O.total = sum(O),\n            E.total = sum(E))\n\n# A tibble: 2 × 3\n  Sex     O.total E.total\n  &lt;fct&gt;     &lt;dbl&gt;   &lt;dbl&gt;\n1 Males    556992  556992\n2 Females  108038  108038"
+    "objectID": "Chapter4_Exercise1.html#neighbourhood-structure",
+    "href": "Chapter4_Exercise1.html#neighbourhood-structure",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "4.2 Neighbourhood structure",
+    "text": "4.2 Neighbourhood structure\nCompute the neighbours of each ZBS by contiguity with the poly2nb() function of the spdep package.\n\nAre there isolated ZBS or disconnected components? Is it necessary to connect them?\nObtain the list of neighbours and the adjacency matrix W with connect_subgraphs(), as in Example 4.2, and draw the neighbourhood graph."
   },
   {
-    "objectID": "Chapter4_Example1.html#solution",
-    "href": "Chapter4_Example1.html#solution",
-    "title": "Example 4.1: Lung cancer mortality in Spain. Crude rates, expected cases and SMRs",
-    "section": "Solution",
-    "text": "Solution\nSummary of the crude mortality rates by sex (period 2015-2024):\n\n\n# A tibble: 2 × 4\n  Sex       min median   max\n  &lt;fct&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;\n1 Males    58.7   74.7 108. \n2 Females  12.7   21.5  37.0\n\n\nSummary of the SMRs by sex (period 2015-2024):\n\n\n# A tibble: 2 × 4\n  Sex       min median   max\n  &lt;fct&gt;   &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;\n1 Males   0.808  0.975  1.22\n2 Females 0.567  0.915  1.34\n\n\n\n\n\n\n\nSMRs of lung cancer mortality in Spanish provinces for males (left) and females (right), period 2015-2024."
+    "objectID": "Chapter4_Exercise1.html#spatial-models-with-r-inla",
+    "href": "Chapter4_Exercise1.html#spatial-models-with-r-inla",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "4.3 Spatial models with R-INLA",
+    "text": "4.3 Spatial models with R-INLA\nFit the iid, iCAR, Leroux and BYM2 models with R-INLA and compare them using the DIC and WAIC criteria."
   },
   {
-    "objectID": "Chapter3_Exercise1.html",
-    "href": "Chapter3_Exercise1.html",
-    "title": "Exercise 3.1: Meuse data. Co-kriging of cadmium using copper",
-    "section": "",
-    "text": "In this exercise you will apply the whole co-kriging workflow of Examples 3.1 and 3.2 to a new pair of variables:\n\nPredict the concentration of cadmium (primary variable) in the Meuse study area using copper (secondary variable).\nCompare ordinary kriging (cadmium only) and ordinary co-kriging (cadmium and copper) using prediction maps, their standard errors and cross-validation.\nAnalyse when co-kriging is worthwhile."
+    "objectID": "Chapter4_Exercise1.html#relative-risks-and-exceedance-probabilities",
+    "href": "Chapter4_Exercise1.html#relative-risks-and-exceedance-probabilities",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "4.4 Relative risks and exceedance probabilities",
+    "text": "4.4 Relative risks and exceedance probabilities\nUsing the model selected in the previous task:\n\nMap the SMRs and the posterior means of the relative risks side by side, and draw a scatter plot of the SMRs against the relative risks.\nMap the posterior exceedance probabilities \\(P(r_i &gt; 1 \\mid \\mathbf{O})\\).\nWhich ZBS show a significant excess of risk?"
   },
   {
-    "objectID": "Chapter3_Exercise1.html#exploratory-analysis",
-    "href": "Chapter3_Exercise1.html#exploratory-analysis",
-    "title": "Exercise 3.1: Meuse data. Co-kriging of cadmium using copper",
-    "section": "4.1 Exploratory analysis",
-    "text": "4.1 Exploratory analysis\nPlot the histograms of cadmium and copper, both on the original and on the log scale, and compute the correlation between both variables.\n\nWhich scale is more appropriate for the analysis?\nIs copper a promising secondary variable to predict cadmium?"
+    "objectID": "Chapter4_Exercise1.html#temporal-evolution-of-the-smrs",
+    "href": "Chapter4_Exercise1.html#temporal-evolution-of-the-smrs",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "5.1 Temporal evolution of the SMRs",
+    "text": "5.1 Temporal evolution of the SMRs\nCompute the SMRs of each ZBS and year, and represent their temporal evolution (as in Example 4.3). Highlight three ZBS of your choice.\n\nAre the yearly SMRs more or less variable than those of the provinces in Example 4.3? Why?"
   },
   {
-    "objectID": "Chapter3_Exercise1.html#semivariogram-of-the-primary-variable",
-    "href": "Chapter3_Exercise1.html#semivariogram-of-the-primary-variable",
-    "title": "Exercise 3.1: Meuse data. Co-kriging of cadmium using copper",
-    "section": "4.2 Semivariogram of the primary variable",
-    "text": "4.2 Semivariogram of the primary variable\nCompute the empirical semivariogram of log(cadmium) and fit a spherical model with a nugget effect. Choose the initial values by visual inspection of the empirical semivariogram."
+    "objectID": "Chapter4_Exercise1.html#spatio-temporal-models-with-bigdm",
+    "href": "Chapter4_Exercise1.html#spatio-temporal-models-with-bigdm",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "5.2 Spatio-temporal models with bigDM",
+    "text": "5.2 Spatio-temporal models with bigDM\nFit the additive model and the models with Type I, II, III and IV interactions with STCAR_INLA() (BYM2 spatial effect and RW1 temporal effect), and compare them using the DIC and WAIC criteria.\n\nWhich model would you select?\nIs there evidence of space-time interaction?"
   },
   {
-    "objectID": "Chapter3_Exercise1.html#linear-model-of-coregionalization",
-    "href": "Chapter3_Exercise1.html#linear-model-of-coregionalization",
-    "title": "Exercise 3.1: Meuse data. Co-kriging of cadmium using copper",
-    "section": "4.3 Linear model of coregionalization",
-    "text": "4.3 Linear model of coregionalization\nCreate a gstat object with both variables, compute the direct and cross empirical semivariograms and fit a linear model of coregionalization.\n\nIs the cross-semivariogram structured?"
+    "objectID": "Chapter4_Exercise1.html#spatial-pattern-and-temporal-trend",
+    "href": "Chapter4_Exercise1.html#spatial-pattern-and-temporal-trend",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "5.3 Spatial pattern and temporal trend",
+    "text": "5.3 Spatial pattern and temporal trend\nUsing the model selected in the previous task, represent:\n\nthe posterior medians of the spatial pattern \\(\\exp(\\xi_i)\\) and the posterior probabilities \\(P(\\exp(\\xi_i) &gt; 1 \\mid \\mathbf{O})\\);\nthe posterior medians of the temporal trend \\(\\exp(\\gamma_t)\\), with 95% credible intervals.\n\nCompare the spatial pattern with the map of relative risks of Part I."
   },
   {
-    "objectID": "Chapter3_Exercise1.html#predictions",
-    "href": "Chapter3_Exercise1.html#predictions",
-    "title": "Exercise 3.1: Meuse data. Co-kriging of cadmium using copper",
-    "section": "4.4 Predictions",
-    "text": "4.4 Predictions\nPredict cadmium on the meuse.grid nodes using ordinary kriging and co-kriging. Plot the predictions and their standard errors for both methods.\n\nAre there differences between both methods?"
+    "objectID": "Chapter4_Exercise1.html#relative-risks-and-exceedance-probabilities-by-year",
+    "href": "Chapter4_Exercise1.html#relative-risks-and-exceedance-probabilities-by-year",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "5.4 Relative risks and exceedance probabilities by year",
+    "text": "5.4 Relative risks and exceedance probabilities by year\nMap the posterior medians of the relative risks and the exceedance probabilities \\(P(r_{it} &gt; 1 \\mid \\mathbf{O})\\) for the years 2010, 2012, 2014, 2016, 2018, 2020 and 2022."
   },
   {
-    "objectID": "Chapter3_Exercise1.html#cross-validation",
-    "href": "Chapter3_Exercise1.html#cross-validation",
-    "title": "Exercise 3.1: Meuse data. Co-kriging of cadmium using copper",
-    "section": "4.5 Cross-validation",
-    "text": "4.5 Cross-validation\nCompare both methods using leave-one-out cross-validation. Compute the mean absolute error (MAE) and the root mean squared error (RMSE). Plot the observed values against the cross-validation predictions for both methods.\n\nDoes co-kriging improve on ordinary kriging?\nWhy is the improvement so small, if the correlation between cadmium and copper is high?"
-  },
-  {
-    "objectID": "Chapter3_Example2.html",
-    "href": "Chapter3_Example2.html",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "",
-    "text": "In this example we will:\n\nPredict the concentration of lead (primary variable) in the Meuse study area using zinc (secondary variable), in the typical situation where the secondary variable has been observed at many more locations than the primary variable.\nCompare ordinary kriging (lead only) and ordinary co-kriging (lead and zinc) using prediction maps, their standard errors and cross-validation.\n\n\n\n\n\n\n\nTipR script\n\n\n\nYou can download the R script with all the code of this example and follow it step by step in RStudio:\n Download the R script"
-  },
-  {
-    "objectID": "Chapter3_Example2.html#simulating-the-typical-situation-of-co-kriging",
-    "href": "Chapter3_Example2.html#simulating-the-typical-situation-of-co-kriging",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "Simulating the typical situation of co-kriging",
-    "text": "Simulating the typical situation of co-kriging\nIn the Meuse data, lead and zinc have been measured at the same 155 locations. To reproduce the typical situation of co-kriging, we assume that lead has only been measured at a random subset of 50 samples, while zinc is available at all of them.\n\nset.seed(123)\nidx &lt;- sample(nrow(meuse_sf), 50)\n\nlead_sf &lt;- meuse_sf |&gt; slice(idx)   # primary variable: 50 samples\nzinc_sf &lt;- meuse_sf                 # secondary variable: 155 samples\n\n\n\n\n\n\nSampling locations of lead and zinc."
-  },
-  {
-    "objectID": "Chapter3_Example2.html#direct-and-cross-empirical-semivariograms",
-    "href": "Chapter3_Example2.html#direct-and-cross-empirical-semivariograms",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "5.1 Direct and cross empirical semivariograms",
-    "text": "5.1 Direct and cross empirical semivariograms\nAs in Example 3.1, we create a gstat object with both variables. Note that now each variable has its own data set: lead is taken from lead_sf (50 samples) and zinc from zinc_sf (155 samples).\n\ng &lt;- gstat(NULL, id = \"Pb\", formula = log(lead) ~ 1, data = lead_sf)\ng &lt;- gstat(g,    id = \"Zn\", formula = log(zinc) ~ 1, data = zinc_sf)\n\nv &lt;- variogram(g)\nv |&gt; filter(dist==0)\n\n  np dist      gamma dir.hor dir.ver    id\n1 50    0 0.01552923       0       0 Pb.Zn\n\n\n\n\n\n\n\n\nImportantZero-distance lag in the cross-semivariogram\n\n\n\nThe 50 lead samples are also zinc samples, so the cross-semivariogram includes pairs of observations at distance 0 (lead and zinc measured at the same location). This creates an extra lag with dist = 0, which must be removed before fitting the model (otherwise, fit.lmc() returns an error).\n\n\n\nv &lt;- v |&gt; \n  filter(dist&gt;0)"
-  },
-  {
-    "objectID": "Chapter3_Example2.html#linear-model-of-coregionalization",
-    "href": "Chapter3_Example2.html#linear-model-of-coregionalization",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "5.2 Linear model of coregionalization",
-    "text": "5.2 Linear model of coregionalization\n\nlmc &lt;- fit.lmc(v, g, model=vgm_lead)\nlmc$model\n\n$Pb\n  model     psill    range\n1   Nug 0.1087290    0.000\n2   Sph 0.4861717 1141.481\n\n$Pb.Zn\n  model      psill    range\n1   Nug 0.07708997    0.000\n2   Sph 0.56026925 1141.481\n\n$Zn\n  model      psill    range\n1   Nug 0.07787233    0.000\n2   Sph 0.64566000 1141.481\n\n\n\nplot(v, lmc, pch = 19, col = \"black\",\n     xlab = \"Distance (m)\", ylab = \"Semivariance\",\n     scales = list(alternating = 1, tck = c(1, 0)))\n\n\n\n\nDirect and cross empirical semivariograms of log-lead (Pb, 50 samples) and log-zinc (Zn, 155 samples), with the fitted linear model of coregionalization."
-  },
-  {
-    "objectID": "Chapter3_Example2.html#co-kriging-predictions",
-    "href": "Chapter3_Example2.html#co-kriging-predictions",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "5.3 Co-kriging predictions",
-    "text": "5.3 Co-kriging predictions\nThe co-kriging predictions are computed with the function predict() applied to the fitted gstat object (unlike krige(), which is designed for a single variable):\n\npred_cokrig &lt;- predict(lmc, newdata=grid_sf)\n\nLinear Model of Coregionalization found. Good.\n[using ordinary cokriging]\n\nhead(pred_cokrig)\n\nSimple feature collection with 6 features and 5 fields\nGeometry type: POINT\nDimension:     XY\nBounding box:  xmin: 181100 ymin: 333660 xmax: 181220 ymax: 333740\nProjected CRS: Amersfoort / RD New\n   Pb.pred    Pb.var  Zn.pred    Zn.var cov.Pb.Zn              geometry\n1 5.437104 0.2971325 6.578509 0.3271530 0.2934217 POINT (181180 333740)\n2 5.517853 0.2513901 6.671566 0.2664148 0.2407120 POINT (181140 333700)\n3 5.425476 0.2646604 6.565109 0.2840377 0.2560045 POINT (181180 333700)\n4 5.333357 0.2794909 6.458951 0.3037310 0.2730943 POINT (181220 333700)\n5 5.610444 0.2030815 6.778268 0.2022671 0.1850444 POINT (181100 333660)\n6 5.508475 0.2176514 6.660759 0.2216173 0.2018351 POINT (181140 333660)\n\n\nFor each node of the grid, it returns the predictions and variances of both variables, and the covariance between them:\n\n\n\n\n\n\n\n\nColumn\nMeaning\nNotation\n\n\n\n\nPb.pred\nPrediction of lead (log scale)\n\\(\\hat{Z}_1(\\mathbf{s}_0)\\)\n\n\nPb.var\nCo-kriging variance of lead (log scale)\n\\(\\sigma_{CK}^2(\\mathbf{s}_0)\\)\n\n\nZn.pred, Zn.var\nPrediction and variance of zinc\n—\n\n\ncov.Pb.Zn\nCovariance between both predictions\n—\n\n\n\nWe are interested in the columns of the primary variable (Pb.pred and Pb.var)."
-  },
-  {
-    "objectID": "Chapter3_Example2.html#predictions",
-    "href": "Chapter3_Example2.html#predictions",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "Predictions",
-    "text": "Predictions\n\n\n\n\n\nPredictions of lead (log scale) with ordinary kriging and co-kriging.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nBoth maps show the same general pattern (higher concentrations near the river), but the co-kriging map is more detailed. In the areas without lead samples, ordinary kriging produces a smooth surface, while co-kriging uses the zinc samples to reproduce local variations. For example, the band of high concentrations along the river (in the north and centre of the study area) is much better captured by co-kriging.\n\n\n\n\n\n\n\n\nNote\n\n\n\nPredictions are shown on the log scale, the same scale as their standard errors. To obtain a final map of lead concentrations in ppm, predictions should be back-transformed with exp()."
-  },
-  {
-    "objectID": "Chapter3_Example2.html#standard-errors",
-    "href": "Chapter3_Example2.html#standard-errors",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "Standard errors",
-    "text": "Standard errors\n\npred_krig$se &lt;- sqrt(pred_krig$var1.var)\npred_cokrig$se &lt;- sqrt(pred_cokrig$Pb.var)\n\n\n\n\n\n\nStandard errors of the predictions of lead (log scale) with ordinary kriging and co-kriging.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\n\nWith ordinary kriging, the standard error is small only near the lead samples (triangles) and increases in the areas where only zinc has been observed (crosses).\nWith co-kriging, the standard error is reduced over almost the whole study area, also near the zinc samples. The median standard error decreases from 0.52 to 0.43."
-  },
-  {
-    "objectID": "Chapter3_Example2.html#solution",
-    "href": "Chapter3_Example2.html#solution",
-    "title": "Example 3.2: Meuse data. Co-kriging prediction",
-    "section": "Solution",
-    "text": "Solution\nCross-validation errors with lead observed at all 155 locations:\n\n\n            Method   MAE  RMSE\n1 Ordinary kriging 0.295 0.402\n2       Co-kriging 0.293 0.399\n\n\nInterpretation:\n\nWhen lead has been observed at all 155 locations, co-kriging hardly improves on ordinary kriging: the RMSE is 0.402 with ordinary kriging and 0.399 with co-kriging, whereas in the example (lead observed at only 50 locations) co-kriging reduced the RMSE by about 22%.\nThe reason is that zinc does not provide new spatial information: at every location where zinc is available, lead is also available. Co-kriging is most useful when the secondary variable has been observed at many more locations than the primary variable, as in the example."
-  },
-  {
-    "objectID": "Chapter3_Example1.html",
-    "href": "Chapter3_Example1.html",
-    "title": "Example 3.1: Meuse data. Direct and cross-semivariograms, linear model of coregionalization",
-    "section": "",
-    "text": "In this example we will:\n\nExplore two spatially correlated variables: the concentrations of lead (primary variable) and zinc (secondary variable) in the Meuse soil samples.\nCompute the direct semivariograms of both variables and their cross-semivariogram.\nFit a linear model of coregionalization, the joint model required by co-kriging.\n\n\n\n\n\n\n\nTipR script\n\n\n\nYou can download the R script with all the code of this example and follow it step by step in RStudio:\n Download the R script"
-  },
-  {
-    "objectID": "Chapter3_Example1.html#log-transformation-of-lead-and-zinc-variables",
-    "href": "Chapter3_Example1.html#log-transformation-of-lead-and-zinc-variables",
-    "title": "Example 3.1: Meuse data. Direct and cross-semivariograms, linear model of coregionalization",
-    "section": "Log transformation of lead and zinc variables",
-    "text": "Log transformation of lead and zinc variables\nHeavy metal concentrations usually have very right-skewed distributions: many low values and a few very high ones.\n\npar(mfrow = c(2, 2))\nhist(meuse_sf$lead, main = \"Lead\", xlab = \"ppm\", col = \"grey80\")\nhist(meuse_sf$zinc, main = \"Zinc\", xlab = \"ppm\", col = \"grey80\")\nhist(log(meuse_sf$lead), main = \"log(Lead)\", xlab = \"log(ppm)\", col = \"grey80\")\nhist(log(meuse_sf$zinc), main = \"log(Zinc)\", xlab = \"log(ppm)\", col = \"grey80\")\n\n\n\n\n\n\n\n\nWe will work with both variables on the log scale because:\n\nThe log transformation makes their distributions approximately symmetric.\nThe empirical semivariogram is based on squared differences, so it is very sensitive to extreme values. The log transformation stabilizes it.\nCo-kriging is based on linear relationships between the variables, and on the log scale the relationship between lead and zinc is slightly more linear.\nBoth variables are on the same scale, which makes the sills of the cross-semivariogram easier to interpret.\n\n\n\n\n\n\n\nNote\n\n\n\nPredictions obtained on the log scale must be back-transformed with exp(). This back-transformation approximately gives the median, not the mean, on the original scale."
-  },
-  {
-    "objectID": "Chapter3_Example1.html#empirical-semivariogram",
-    "href": "Chapter3_Example1.html#empirical-semivariogram",
-    "title": "Example 3.1: Meuse data. Direct and cross-semivariograms, linear model of coregionalization",
-    "section": "4.1 Empirical semivariogram",
-    "text": "4.1 Empirical semivariogram\n\nv_lead &lt;- variogram(log(lead) ~ 1, meuse_sf)\nv_lead\n\n    np       dist     gamma dir.hor dir.ver   id\n1   57   79.29244 0.1046520       0       0 var1\n2  299  163.97367 0.1965929       0       0 var1\n3  419  267.36483 0.2507668       0       0 var1\n4  457  372.73542 0.3330690       0       0 var1\n5  547  478.47670 0.3875716       0       0 var1\n6  533  585.34058 0.4817750       0       0 var1\n7  574  693.14526 0.5031432       0       0 var1\n8  564  796.18365 0.5545787       0       0 var1\n9  589  903.14650 0.5693882       0       0 var1\n10 543 1011.29177 0.6098806       0       0 var1\n11 500 1117.86235 0.6253271       0       0 var1\n12 477 1221.32810 0.5126165       0       0 var1\n13 452 1329.16407 0.5755737       0       0 var1\n14 457 1437.25620 0.4676728       0       0 var1\n15 415 1543.20248 0.4804887       0       0 var1\n\n\n\nThe term ~ 1 in the formula means a constant mean (no trend).\nBy default, the maximum distance (cutoff) is one third of the diagonal of the bounding box of the data, divided into 15 distance lags (width = cutoff/15).\n\nRemember: each row of the output corresponds to a distance lag\n\n\n\n\n\n\n\n\nColumn\nMeaning\nNotation\n\n\n\n\nnp\nNumber of pairs of observations in the lag\n\\(\\lvert N(h)\\rvert\\)\n\n\ndist\nMean distance of these pairs (m)\n\\(h\\)\n\n\ngamma\nEmpirical semivariance\n\\(\\hat\\gamma(h)\\)\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nFor example, the first row indicates that there are 57 pairs of samples separated by a mean distance of 79 m, with an empirical semivariance of 0.105."
-  },
-  {
-    "objectID": "Chapter3_Example1.html#fitted-theoretical-model",
-    "href": "Chapter3_Example1.html#fitted-theoretical-model",
-    "title": "Example 3.1: Meuse data. Direct and cross-semivariograms, linear model of coregionalization",
-    "section": "4.2 Fitted theoretical model",
-    "text": "4.2 Fitted theoretical model\n\nvgm_lead &lt;- fit.variogram(v_lead, model=vgm(psill=0.5, model=\"Sph\",\n                                            range=1000, nugget=0.05))\nvgm_lead\n\n  model      psill    range\n1   Nug 0.05156252   0.0000\n2   Sph 0.51530678 965.1506\n\n\nThe function vgm() defines a theoretical model with initial values for its parameters (chosen by visual inspection):\n\n\n\n\n\n\n\n\nArgument\nMeaning\nNotation\n\n\n\n\nmodel = \"Sph\"\nSpherical model\n—\n\n\npsill = 0.5\nPartial sill\n\\(\\sigma^2\\)\n\n\nrange = 1000\nRange (for the spherical model, the exact range)\n\\(\\rho\\)\n\n\nnugget = 0.05\nNugget effect\n\\(\\tau^2\\)\n\n\n\nThe function fit.variogram() then fits the model to the empirical semivariogram by weighted least squares (Chapter 2).\n\n\n\n\n\n\nNoteInterpretation of the fitted model\n\n\n\n\nNugget effect: \\(\\tau^2 \\approx\\) 0.052.\nPartial sill: \\(\\sigma^2 \\approx\\) 0.515.\nTotal sill: \\(\\tau^2+\\sigma^2 \\approx\\) 0.567. The nugget effect represents about 9% of the total sill: the variability at very short distances is small.\nRange: \\(\\rho \\approx\\) 965 m. Beyond this distance, lead concentrations in two samples are no longer correlated.\n\n\n\n\nplot(v_lead, vgm_lead, pch = 19,\n     xlab = \"Distance (m)\", ylab = \"Semivariance\",\n     main = \"Semivariogram of log-lead (Pb)\")"
-  },
-  {
-    "objectID": "Chapter3_Example1.html#plot-of-the-fitted-model",
-    "href": "Chapter3_Example1.html#plot-of-the-fitted-model",
-    "title": "Example 3.1: Meuse data. Direct and cross-semivariograms, linear model of coregionalization",
-    "section": "Plot of the fitted model",
-    "text": "Plot of the fitted model\n\nplot(v, lmc, pch = 19, col = \"black\",\n     xlab = \"Distance (m)\", ylab = \"Semivariance\",\n     scales = list(alternating = 1, tck = c(1, 0)))\n\n\n\n\nDirect and cross empirical semivariograms of log-lead (Pb) and log-zinc (Zn), with the fitted linear model of coregionalization.\n\n\n\n\nIn each panel, the points are the empirical semivariograms (computed with variogram()) and the lines are the fitted linear model of coregionalization (fit.lmc()).\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nThe cross-semivariogram shows a clear spatial structure, very similar to that of the direct semivariograms: it increases with distance and levels off at about 0.59. This indicates a strong spatial correlation between both metals, so zinc can provide useful information to predict lead in co-kriging."
-  },
-  {
-    "objectID": "Chapter3_Example1.html#solution",
-    "href": "Chapter3_Example1.html#solution",
-    "title": "Example 3.1: Meuse data. Direct and cross-semivariograms, linear model of coregionalization",
-    "section": "Solution",
-    "text": "Solution\n\n\n\n\n\n\n\n\n\n\n\n\nTable 1: Comparison of the linear models of coregionalization for lead and zinc (example) and lead and organic matter (exercise).\n\n\n\n\n\n\n\n\n\n\n\nExample (Pb and Zn)\nExercise (Pb and OM)\n\n\n\n\nNumber of samples\n155\n153\n\n\nCorrelation at the same sampling points (log scale)\n0.97\n0.53\n\n\nCommon range\n\\(\\approx\\) 965 m\n\\(\\approx\\) 1028 m\n\n\nCross-semivariogram sill: nugget effect\n0.048\n0.002\n\n\nCross-semivariogram sill: spherical model\n0.544\n0.227\n\n\nTotal sill of the cross-semivariogram\n\\(\\approx\\) 0.59\n\\(\\approx\\) 0.23\n\n\n\n\n\n\nInterpretation:\n\nThe cross-semivariogram between lead and organic matter is structured: it increases with distance and levels off, so there is a spatial correlation between both variables. However, this correlation is considerably weaker than with zinc (Table 1): the correlation at the same sampling points is much lower (0.53 vs. 0.97)\nHowever, this correlation is considerably weaker than with zinc (Table 1): the correlation at the same sampling points is much lower (\\(0.53\\) vs. \\(0.97\\)).\nConclusion for co-kriging: zinc is a much better secondary variable to predict lead. Organic matter could provide some information, but less."
-  },
-  {
-    "objectID": "Chapter3_Example3.html",
-    "href": "Chapter3_Example3.html",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "",
-    "text": "In this example we will:\n\nPredict the maximum temperature (primary variable) in Navarre on 6 February 2010 using the minimum temperature (secondary variable) recorded at the same weather stations.\nCompare ordinary kriging and ordinary co-kriging using prediction maps, their standard errors and cross-validation.\n\n\n\n\n\n\n\nTipR script\n\n\n\nYou can download the R script with all the code of this example and follow it step by step in RStudio:\n Download the R script"
-  },
-  {
-    "objectID": "Chapter3_Example3.html#boundary-of-navarre-and-prediction-grid",
-    "href": "Chapter3_Example3.html#boundary-of-navarre-and-prediction-grid",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "Boundary of Navarre and prediction grid",
-    "text": "Boundary of Navarre and prediction grid\nWe obtain the boundary of Navarre with the function esp_get_prov() and transform it to the same coordinate reference system as the stations:\n\nNavarra &lt;- esp_get_prov(prov = \"Navarra\") |&gt;\n  st_transform(crs = 25830)\n\nThe prediction grid is a regular grid of points every 1 km covering Navarre. The function st_make_grid() creates the grid over the bounding box of the boundary, and st_filter() keeps only the points inside Navarre:\n\ngrid_sf &lt;- st_make_grid(Navarra, cellsize = 1000, what = \"centers\") |&gt;\n  st_as_sf() |&gt;\n  st_filter(Navarra)\n\nnrow(grid_sf)\n\n[1] 10381\n\n\nWe can check the result by drawing the boundary of Navarre, the nodes of the prediction grid and the weather stations:\n\ntmap_mode(\"plot\")\n\ntm_shape(Navarra) + tm_borders(lwd=1.5) +\n  tm_shape(grid_sf) + tm_dots(fill=\"grey\", size=0.02) +\n  tm_shape(stations_sf) + tm_dots(fill=\"red\", size=0.5) +\n  tm_add_legend(type = \"symbols\",\n                labels = c(\"Grid nodes (1 km)\", \"Weather stations\"),\n                fill = c(\"grey\", \"red\"),\n                size = c(0.2, 0.5)) +\n  tm_title(\"Prediction grid\") +\n  tm_layout(legend.position = c(\"left\", \"bottom\"))\n\n\n\n\n\n\n\n\nThe prediction grid covers the whole territory, while the stations are irregularly distributed: there are more stations in the north and fewer in the south and in the Pyrenees (north-east).\n\n\n\n\n\nMaximum and minimum temperatures (ºC) recorded at the weather stations on 6 February 2010, classified by quintiles."
-  },
-  {
-    "objectID": "Chapter3_Example3.html#relationship-between-both-variables",
-    "href": "Chapter3_Example3.html#relationship-between-both-variables",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "Relationship between both variables",
-    "text": "Relationship between both variables\n\nr &lt;- cor(stations$TMAX, stations$TMIN)\n\nplot(stations$TMIN, stations$TMAX, pch = 19,\n     xlab = \"TMIN (ºC)\", ylab = \"TMAX (ºC)\",\n     main = paste(\"Correlation:\", round(r, 2)))\nabline(lm(TMAX ~ TMIN, data = stations), col = \"red\", lwd = 2)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nThe correlation between the maximum and minimum temperatures is weak (0.25). Moreover, both variables have been measured at the same stations. According to Example 3.2 and its exercise, we should not expect a large improvement from co-kriging in this situation.\n\n\nBoth temperatures have approximately symmetric distributions, so we will work on the original scale (ºC)."
-  },
-  {
-    "objectID": "Chapter3_Example3.html#kriging-predictions",
-    "href": "Chapter3_Example3.html#kriging-predictions",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "5.1 Kriging predictions",
-    "text": "5.1 Kriging predictions\n\npred_krig &lt;- krige(TMAX ~ 1,\n                   locations = stations_sf,\n                   newdata = grid_sf,\n                   model = vgm_tmax)\n\n[using ordinary kriging]\n\nhead(pred_krig)\n\nSimple feature collection with 6 features and 2 fields\nGeometry type: POINT\nDimension:     XY\nBounding box:  xmin: 617498.5 ymin: 4641325 xmax: 622498.5 ymax: 4642325\nProjected CRS: ETRS89 / UTM zone 30N\n  var1.pred var1.var                 geometry\n1  14.92996 3.300967 POINT (619498.5 4641325)\n2  14.92784 3.314656 POINT (620498.5 4641325)\n3  14.92373 3.323592 POINT (621498.5 4641325)\n4  14.91734 3.329193 POINT (622498.5 4641325)\n5  14.93633 3.114648 POINT (617498.5 4642325)\n6  14.93845 3.140037 POINT (618498.5 4642325)"
-  },
-  {
-    "objectID": "Chapter3_Example3.html#linear-model-of-coregionalization",
-    "href": "Chapter3_Example3.html#linear-model-of-coregionalization",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "5.2 Linear model of coregionalization",
-    "text": "5.2 Linear model of coregionalization\n\ng &lt;- gstat(NULL, id = \"TMAX\", formula = TMAX ~ 1, data = stations_sf)\ng &lt;- gstat(g,    id = \"TMIN\", formula = TMIN ~ 1, data = stations_sf)\n\nv &lt;- variogram(g, width = 10000)\nlmc &lt;- fit.lmc(v, g, model=vgm_tmax)\nlmc$model\n\n$TMAX\n  model     psill    range\n1   Nug  1.110432      0.0\n2   Sph 11.228098 126421.1\n\n$TMAX.TMIN\n  model       psill    range\n1   Nug 0.001538718      0.0\n2   Sph 3.755327411 126421.1\n\n$TMIN\n  model    psill    range\n1   Nug 1.435239      0.0\n2   Sph 9.405934 126421.1\n\n\n\nplot(v, lmc, pch = 19, col = \"black\",\n     xlab = \"Distance (m)\", ylab = \"Semivariance\",\n     scales = list(alternating = 1, tck = c(1, 0)))\n\n\n\n\nDirect and cross empirical semivariograms of the maximum (TMAX) and minimum (TMIN) temperatures, with the fitted linear model of coregionalization.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nThe cross-semivariogram shows some spatial structure, but its sill (3.76) is much smaller than the sills of the direct semivariograms (12.34 and 10.84): the spatial correlation between both temperatures is weak."
-  },
-  {
-    "objectID": "Chapter3_Example3.html#co-kriging-predictions",
-    "href": "Chapter3_Example3.html#co-kriging-predictions",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "5.3 Co-kriging predictions",
-    "text": "5.3 Co-kriging predictions\n\npred_cokrig &lt;- predict(lmc, newdata=grid_sf)\n\nLinear Model of Coregionalization found. Good.\n[using ordinary cokriging]\n\nhead(pred_cokrig)\n\nSimple feature collection with 6 features and 5 fields\nGeometry type: POINT\nDimension:     XY\nBounding box:  xmin: 617498.5 ymin: 4641325 xmax: 622498.5 ymax: 4642325\nProjected CRS: ETRS89 / UTM zone 30N\n  TMAX.pred TMAX.var TMIN.pred TMIN.var cov.TMAX.TMIN                 geometry\n1  15.01355 3.295246  3.854090 3.411117     0.6256138 POINT (619498.5 4641325)\n2  15.00187 3.308908  3.822393 3.424479     0.6287785 POINT (620498.5 4641325)\n3  14.98853 3.317659  3.792718 3.435025     0.6293508 POINT (621498.5 4641325)\n4  14.97328 3.322927  3.765190 3.443851     0.6278812 POINT (622498.5 4641325)\n5  15.03545 3.108944  3.905041 3.251953     0.5655708 POINT (617498.5 4642325)\n6  15.02702 3.134634  3.867686 3.272656     0.5747623 POINT (618498.5 4642325)"
-  },
-  {
-    "objectID": "Chapter3_Example3.html#predictions",
-    "href": "Chapter3_Example3.html#predictions",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "Predictions",
-    "text": "Predictions\n\ntm_shape(pred_sf) +\n  tm_polygons(fill = c(\"krig_pred\", \"cokrig_pred\"),\n              fill.scale  = tm_scale_continuous(values = \"brewer.yl_or_rd\"),\n              fill.legend = tm_legend(title = \"TMAX (ºC)\"),\n              fill.free = FALSE,    # common colour scale\n              col = NULL) +         # no cell borders\n  tm_facets_wrap(nrow=1) +\n  tm_shape(Navarra) + tm_borders() +\n  tm_shape(stations_sf) + tm_dots(fill=\"black\", size=0.2) +\n  tm_layout(panel.labels = c(\"Ordinary kriging\", \"Co-kriging\"))"
-  },
-  {
-    "objectID": "Chapter3_Example3.html#standard-errors",
-    "href": "Chapter3_Example3.html#standard-errors",
-    "title": "Example 3.3: Navarre weather stations. Co-kriging of maximum temperature",
-    "section": "Standard errors",
-    "text": "Standard errors\n\ntm_shape(pred_sf) +\n  tm_polygons(fill = c(\"krig_sd\", \"cokrig_sd\"),\n              fill.scale  = tm_scale_continuous(values = \"brewer.blues\"),\n              fill.legend = tm_legend(title = \"SD (ºC)\"),\n              fill.free = FALSE,\n              col = NULL) +\n  tm_facets_wrap(nrow=1) +\n  tm_shape(Navarra) + tm_borders() +\n  tm_shape(stations_sf) + tm_dots(fill=\"black\", size=0.2) +\n  tm_layout(panel.labels = c(\"Ordinary kriging\", \"Co-kriging\"))\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\n\nBoth prediction maps are almost identical: higher maximum temperatures in the south (Ribera) and in the low valleys of the far north, and lower in the mountainous areas, especially the Pyrenees (north-east). This pattern closely follows the altitude.\nThe standard errors are also very similar: the median standard error is 1.496 ºC with ordinary kriging and 1.494 ºC with co-kriging. In both cases, they are smaller near the stations and larger in the areas with few stations."
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html",
-    "href": "Chapter3_Exercise2.html",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "",
-    "text": "In this exercise you will replicate the analysis of Example 3.3 with data from another day, and extend it with a third method:\n\nPredict the maximum temperature in Navarre on 20 February 2011 using ordinary kriging and co-kriging with the minimum temperature as secondary variable.\nPredict it using universal kriging with the altitude as a covariate (Chapter 2).\n\nTry to solve each task on your own before opening the solution."
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html#exploratory-analysis",
-    "href": "Chapter3_Exercise2.html#exploratory-analysis",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "4.1 Exploratory analysis",
-    "text": "4.1 Exploratory analysis\nCompute the correlation of the maximum temperature with the minimum temperature and with the altitude.\n\nWhich of the two auxiliary variables seems more useful to predict the maximum temperature?\nCompare the correlation between the maximum and minimum temperatures with the one obtained in Example 3.3."
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html#ordinary-kriging",
-    "href": "Chapter3_Exercise2.html#ordinary-kriging",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "4.2 Ordinary kriging",
-    "text": "4.2 Ordinary kriging\nCompute the empirical semivariogram of the maximum temperature (with width = 10000, as in Example 3.3), fit a spherical model with a nugget effect, and predict the maximum temperature on grid_z.\n\nDoes the empirical semivariogram level off this time?"
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html#co-kriging-with-the-minimum-temperature",
-    "href": "Chapter3_Exercise2.html#co-kriging-with-the-minimum-temperature",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "4.3 Co-kriging with the minimum temperature",
-    "text": "4.3 Co-kriging with the minimum temperature\nFit a linear model of coregionalization for the maximum and minimum temperatures, using the model of the previous task, and predict the maximum temperature on grid_z with co-kriging."
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html#universal-kriging-with-the-altitude",
-    "href": "Chapter3_Exercise2.html#universal-kriging-with-the-altitude",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "4.4 Universal kriging with the altitude",
-    "text": "4.4 Universal kriging with the altitude\nCompute the empirical semivariogram of the residuals of the model with altitude (variogram(TMAX ~ Z, ...), with width = 10000), and predict the maximum temperature on grid_z with universal kriging.\n\nWhat does the semivariogram of the residuals look like? Fit an appropriate model.\nWhat does this mean?\n\n\n\n\n\n\n\nNoteEstimating the model parameters\n\n\n\nIn this exercise, the parameters are estimated in two steps: first, the semivariogram of the residuals of a linear regression (variogram(TMAX ~ Z, ...)) is fitted; then, krige() estimates the coefficients \\(\\beta\\) by generalized least squares and computes the predictions.\nAn alternative is to estimate all the parameters at once by maximum likelihood, as we did with the likfit() function of the geoR package in Chapter 2. Both approaches use the same predictor; they differ in how the parameters are estimated. In practice, they often give similar results, and cross-validation can be used to compare them."
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html#maps-of-the-predictions",
-    "href": "Chapter3_Exercise2.html#maps-of-the-predictions",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "4.5 Maps of the predictions",
-    "text": "4.5 Maps of the predictions\nDraw the maps of the predictions of the three methods.\n\nWhich method shows more detail? Why?\nThe highest station is at 1050 m, but some areas of Navarre are above 2000 m. Are the universal kriging predictions reliable in those areas?"
-  },
-  {
-    "objectID": "Chapter3_Exercise2.html#cross-validation",
-    "href": "Chapter3_Exercise2.html#cross-validation",
-    "title": "Exercise 3.2: Navarre weather stations. Kriging, co-kriging and universal kriging",
-    "section": "4.6 Cross-validation",
-    "text": "4.6 Cross-validation\nCompare the three methods using leave-one-out cross-validation (MAE and RMSE). Remember to compare ordinary kriging and co-kriging fairly (see Example 3.3).\n\nDoes co-kriging improve on ordinary kriging?\nWhy does universal kriging improve much more than co-kriging?"
-  },
-  {
-    "objectID": "Chapter4_Example2.html",
-    "href": "Chapter4_Example2.html",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "",
-    "text": "In this example we will:\n\nBuild the neighbourhood structure of the Spanish provinces, connecting the Balearic Islands to the mainland.\nFit a Poisson hierarchical model with different priors for the random effects (iid, iCAR, Leroux and BYM2) using R-INLA.\nCompare the models using the DIC and WAIC criteria.\nMap the posterior relative risks and the posterior exceedance probabilities \\(P(r_i &gt; 1 \\mid \\mathbf{O})\\) of the selected model.\n\n\n\n\n\n\n\nTipR script\n\n\n\nYou can download the R script with all the code of this example and follow it step by step in RStudio:\n Download the R script"
-  },
-  {
-    "objectID": "Chapter4_Example2.html#neighbours-by-contiguity",
-    "href": "Chapter4_Example2.html#neighbours-by-contiguity",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "4.1 Neighbours by contiguity",
-    "text": "4.1 Neighbours by contiguity\nTwo provinces are neighbours if they share a border. The function poly2nb() of the spdep package computes the list of neighbours:\n\nnb &lt;- poly2nb(SpainPROV)\nsummary(nb)\n\nNeighbour list object:\nNumber of regions: 48 \nNumber of nonzero links: 222 \nPercentage nonzero weights: 9.635417 \nAverage number of links: 4.625 \n1 region with no links:\n7\n2 disjoint connected subgraphs\nLink number distribution:\n\n 0  2  3  4  5  6  7  8 \n 1  3  9  9 11  9  4  2 \n3 least connected regions:\n4 15 17 with 2 links\n2 most connected regions:\n9 48 with 8 links\n\n\nThe Balearic Islands have no neighbours, so the graph has two disconnected components."
-  },
-  {
-    "objectID": "Chapter4_Example2.html#connecting-the-balearic-islands",
-    "href": "Chapter4_Example2.html#connecting-the-balearic-islands",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "4.2 Connecting the Balearic Islands",
-    "text": "4.2 Connecting the Balearic Islands\nThe function connect_subgraphs() of the bigDM package connects the disconnected components to their nearest areas. It returns the new list of neighbours (nb) and the adjacency matrix (W):\n\ngraph &lt;- connect_subgraphs(SpainPROV, ID.area=\"Prov\")\n\nSearching for isolated areas:\n  1 region(s) with no links\n\nSearching for disjoint connected subgraphs:\n No disjoint connected subgraphs\n\nW &lt;- graph$W\ncarto.nb &lt;- graph$nb\nsummary(carto.nb)\n\nNeighbour list object:\nNumber of regions: 48 \nNumber of nonzero links: 224 \nPercentage nonzero weights: 9.722222 \nAverage number of links: 4.666667 \nLink number distribution:\n\n 1  2  3  4  5  6  7  8 \n 1  3  9  9 10 10  4  2 \n1 least connected region:\n7 with 1 link\n2 most connected regions:\n9 48 with 8 links\n\n\n\ncoords &lt;- st_centroid(st_geometry(SpainPROV), of_largest_polygon=TRUE)\n\nplot(SpainPROV$geometry, axes=T)\nplot(carto.nb, coords, pch=19, cex=0.5, col=\"red\", add=TRUE)\n\n\n\n\nNeighbourhood graph of the Spanish provinces. The Balearic Islands are connected to their nearest provinces.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nProvinces are represented by points, and neighbouring provinces are joined by a line. The number of lines connected to each point gives the number of neighbours \\(n_i\\) of that province."
-  },
-  {
-    "objectID": "Chapter4_Example2.html#prior-distributions-for-the-hyperparameters",
-    "href": "Chapter4_Example2.html#prior-distributions-for-the-hyperparameters",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "5.1 Prior distributions for the hyperparameters",
-    "text": "5.1 Prior distributions for the hyperparameters\nFor the hyperparameters we use non-informative priors (the default options in the bigDM package):\n\na uniform prior on the standard deviation \\(\\sigma = 1/\\sqrt{\\tau}\\) for all the precision parameters (sdunif);\na uniform prior on (0, 1) for the parameters \\(\\lambda\\) (Leroux) and \\(\\phi\\) (BYM2) (lunif).\n\nBoth are defined with the \"expression:\" syntax of INLA, which allows any user-defined prior to be specified:\n\nsdunif &lt;- \"expression:\n  logdens = -log_precision/2;\n  return(logdens)\"\n\nlunif &lt;- \"expression:\n  a = 1;\n  b = 1;\n  beta = exp(theta)/(1+exp(theta));\n  logdens = lgamma(a+b)-lgamma(a)-lgamma(b)+(a-1)*log(beta)+(b-1)*log(1-beta);\n  log_jacobian = log(beta*(1-beta));\n  return(logdens+log_jacobian)\""
-  },
-  {
-    "objectID": "Chapter4_Example2.html#model-formulas",
-    "href": "Chapter4_Example2.html#model-formulas",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "5.2 Model formulas",
-    "text": "5.2 Model formulas\nThe priors are assigned to each model with the argument hyper of the function f(). Note that the names of the hyperparameters depend on the model:\n\nf.iid &lt;- O ~ 1 + f(ID.area, model=\"iid\", \n                   hyper=list(prec=list(prior=sdunif)))\n\nf.icar &lt;- O ~ 1 + f(ID.area, model=\"besag\", constr=TRUE, graph=W,\n                    hyper=list(prec=list(prior=sdunif)))\n\nf.leroux &lt;- O ~ 1 + f(ID.area, model=\"besagproper2\", constr=TRUE, graph=W,\n                      hyper=list(prec   = list(prior=sdunif),\n                                 lambda = list(prior=lunif)))\n\nf.bym2 &lt;- O ~ 1 + f(ID.area, model=\"bym2\", constr=TRUE, graph=W,\n                    hyper=list(prec = list(prior=sdunif),\n                               phi  = list(prior=lunif)))\n\n\n\n\n\n\n\nTip\n\n\n\n\ngraph = W gives INLA the neighbourhood structure. The values of ID.area must correspond to the rows of W.\nconstr = TRUE imposes the sum-to-zero constraint on the random effects, so that they can be separated from the intercept \\(\\alpha\\). It is the default option for the iCAR and BYM2 models, and we also impose it in the Leroux model.\n\n\n\nBefore fitting the models, we create a data frame with an area identifier ID.area from 1 to \\(S=48\\). This identifier links each province with the corresponding row of the adjacency matrix W, which follows the order of the provinces in SpainPROV. Therefore, ID.area is defined as the position of each province in SpainPROV:\n\nData.INLA &lt;- Data |&gt;\n  mutate(ID.area = match(Prov, SpainPROV$Prov)) |&gt;\n  arrange(ID.area)\n\nall(Data.INLA$Prov == SpainPROV$Prov)\n\n[1] TRUE\n\n\nAll the models are fitted with the same call to inla(). We define a small function to avoid repeating the code:\n\nfit_model &lt;- function(formula) {\n  inla(formula, family=\"poisson\",\n       data=Data.INLA, E=Data.INLA$E,\n       control.predictor = list(compute=TRUE),\n       control.compute   = list(dic=TRUE, waic=TRUE, \n                                return.marginals.predictor=TRUE))\n}\n\nModels &lt;- list(iid    = fit_model(f.iid),\n               iCAR   = fit_model(f.icar),\n               Leroux = fit_model(f.leroux),\n               BYM2   = fit_model(f.bym2))\n\n\n\n\n\n\n\n\nArgument\nMeaning\n\n\n\n\nfamily = \"poisson\"\nDistribution of the observed cases \\(O_i\\)\n\n\nE = Data.INLA$E\nOffset: expected cases \\(E_i\\)\n\n\ncontrol.predictor = list(compute = TRUE)\nComputes the posterior distribution of the relative risks \\(r_i\\)\n\n\ncontrol.compute = list(dic = TRUE, waic = TRUE, ...)\nComputes the DIC and WAIC, and returns the posterior marginals of the relative risks\n\n\n\n\n\n\n\n\n\nNote\n\n\n\nThe intercept \\(\\alpha\\) has the default prior of INLA: a Gaussian distribution with mean 0 and precision 0, that is, an improper flat prior on the whole real line. It expresses no prior information about the overall level of the log-risk, so its posterior distribution is driven by the data."
-  },
-  {
-    "objectID": "Chapter4_Example2.html#hyperparameters",
-    "href": "Chapter4_Example2.html#hyperparameters",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "7.1 Hyperparameters",
-    "text": "7.1 Hyperparameters\nThe BYM2 model has two hyperparameters: the precision \\(\\tau_\\xi\\) of the random effects and the mixing parameter \\(\\phi\\). Their posterior summaries are stored in summary.hyperpar, and their posterior marginal distributions in marginals.hyperpar:\n\nModel$summary.hyperpar |&gt; round(3)\n\n                        mean     sd 0.025quant 0.5quant 0.975quant   mode\nPrecision for ID.area 35.878 12.572     17.392   33.839     66.233 30.100\nPhi for ID.area        0.615  0.207      0.193    0.637      0.940  0.752\n\n\n\nmarg.prec &lt;- Model$marginals.hyperpar[[1]]   # precision tau\nmarg.phi  &lt;- Model$marginals.hyperpar[[2]]   # mixing parameter phi\n\npost &lt;- rbind(data.frame(inla.smarginal(marg.prec), param = \"tau\"),\n              data.frame(inla.smarginal(marg.phi),  param = \"phi\"))\n\npost$param &lt;- factor(post$param,\n                     levels = c(\"tau\", \"phi\"),\n                     labels = c(\"tau[xi]\", \"phi\"))\n\npost.mean &lt;- data.frame(param = factor(c(\"tau[xi]\", \"phi\"), levels = c(\"tau[xi]\", \"phi\")),\n                        mean  = Model$summary.hyperpar$mean)\n\nggplot(post, aes(x = x, y = y)) +\n  geom_line(linewidth = 1, colour = \"#1f4e79\") +\n  geom_vline(data = post.mean, aes(xintercept = mean), linetype = \"dashed\") +\n  facet_wrap(~ param, scales = \"free\", labeller = label_parsed) +\n  labs(x = NULL, y = \"Posterior density\") +\n  theme_bw()\n\n\n\n\nPosterior marginal distributions of the precision \\(\\tau_\\xi\\) (left) and the mixing parameter \\(\\phi\\) (right) of the BYM2 model. The dashed lines show the posterior means.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\n\n\\(\\tau_\\xi\\) is the precision of the random effects: the larger its value, the smaller the variability of the log-risks between provinces. Its posterior mean is 35.88.\n\\(\\phi\\) is the proportion of the variability that is spatially structured. Its posterior mean is 0.62 (95% credible interval: 0.19 - 0.94).\nThe posterior distribution of \\(\\phi\\) shows how much the data inform about the spatial structure: a wide distribution indicates that it is difficult to separate the spatial and unstructured components."
-  },
-  {
-    "objectID": "Chapter4_Example2.html#relative-risks",
-    "href": "Chapter4_Example2.html#relative-risks",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "7.2 Relative risks",
-    "text": "7.2 Relative risks\nThe posterior summaries of the relative risks \\(r_i\\) are stored in summary.fitted.values, in the same order as Data.INLA (and SpainPROV). We add them, together with the data, to the cartography:\n\nMap &lt;- SpainPROV |&gt;\n  left_join(Data.INLA, by = \"Prov\") |&gt;\n  mutate(RR    = Model$summary.fitted.values$mean,\n         RR.sd = Model$summary.fitted.values$sd)\n\nMap |&gt; st_drop_geometry() |&gt; head()\n\n# A tibble: 6 × 8\n  Prov  Name         O     E   SMR ID.area    RR  RR.sd\n  &lt;chr&gt; &lt;chr&gt;    &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;   &lt;int&gt; &lt;dbl&gt;  &lt;dbl&gt;\n1 01    Álava       50  49.0 1.02        1 1.06  0.109 \n2 02    Albacete    32  52.3 0.612       2 0.757 0.0828\n3 03    Alicante   310 269.  1.15        3 1.12  0.0617\n4 04    Almería     70  82.5 0.848       4 0.855 0.0870\n5 05    Ávila       21  25.7 0.816       5 0.881 0.106 \n6 06    Badajoz     74  91.7 0.807       6 0.822 0.0742\n\n\nWe map the SMRs and the posterior means of the relative risks using the same cut points and colour palette:\n\nbreaks &lt;- c(-Inf, 0.77, 0.83, 0.91, 1, 1.1, 1.2, 1.3, Inf)\nlab &lt;- c(\"&lt; 0.77\", \"[0.77, 0.83)\", \"[0.83, 0.91)\", \"[0.91, 1.00)\",\n         \"[1.00, 1.10)\", \"[1.10, 1.20)\", \"[1.20, 1.30)\", \"\\u2265 1.30\")\n\npaleta &lt;- brewer.pal(8, \"RdYlGn\")[8:1]\n\ntm_shape(Map) +\n  tm_polygons(fill = c(\"SMR\", \"RR\"),\n              fill.free = FALSE,\n              fill.scale = tm_scale_intervals(breaks = breaks,\n                                              values = paleta,\n                                              labels = lab),\n              fill.legend = tm_legend(title = \"\", reverse = TRUE,\n                                      position = tm_pos_out(\"right\", \"center\"))) +\n  tm_layout(panel.labels = c(\"SMR\", \"Relative risks (BYM2)\"))\n\n\n\n\nSMRs (left) and posterior means of the relative risks obtained with the BYM2 model (right). Lung cancer mortality in females, year 2024.\n\n\n\n\nThe smoothing effect of the model is clearer when the SMRs and the relative risks are plotted against each other. Each point is a province:\n\nggplot(Map, aes(x = SMR, y = RR)) +\n  geom_abline(intercept = 0, slope = 1, linetype = \"dashed\") +\n  geom_point(alpha = 0.6, colour = \"#1f4e79\") +\n  labs(x = \"SMR\", y = \"Relative risk (BYM2)\") +\n  coord_equal(xlim=c(0.3,1.4), ylim=c(0.3,1.4)) +\n  theme_bw()\n\n\n\n\nSMRs versus posterior means of the relative risks (BYM2 model).\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\nThe relative risks are shrunk towards 1 with respect to the SMRs. The shrinkage is stronger in the provinces with few expected cases, where the SMRs are less reliable."
-  },
-  {
-    "objectID": "Chapter4_Example2.html#posterior-exceedance-probabilities",
-    "href": "Chapter4_Example2.html#posterior-exceedance-probabilities",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "7.3 Posterior exceedance probabilities",
-    "text": "7.3 Posterior exceedance probabilities\nThe probability that the relative risk of each province is greater than one, \\(P(r_i &gt; 1 \\mid \\mathbf{O})\\), is computed from the posterior marginal distributions of the relative risks with the function inla.pmarginal():\n\nMap &lt;- Map |&gt;\n  mutate(Prob = sapply(Model$marginals.fitted.values,\n                       function(x) 1 - inla.pmarginal(1, x)))\n\n\nbreaks.prob &lt;- c(0, 0.1, 0.2, 0.8, 0.9, 1)\nlab.prob &lt;- c(\"[0, 0.1)\", \"[0.1, 0.2)\", \"[0.2, 0.8)\", \"[0.8, 0.9)\", \"[0.9, 1]\")\n\npaleta.prob &lt;- brewer.pal(5, \"Blues\")\n\ntm_shape(Map) +\n  tm_polygons(fill = \"Prob\",\n              fill.scale = tm_scale_intervals(breaks = breaks.prob,\n                                              values = paleta.prob,\n                                              labels = lab.prob),\n              fill.legend = tm_legend(title = \"Probability\", reverse = TRUE,\n                                      position = tm_pos_out(\"right\", \"center\"),\n                                      frame = FALSE))\n\n\n\n\nPosterior exceedance probabilities \\(P(r_i &gt; 1 \\mid \\mathbf{O})\\) obtained with the BYM2 model. Lung cancer mortality in females, year 2024.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\n\nProvinces with \\(P(r_i &gt; 1 \\mid \\mathbf{O}) &gt; 0.9\\) (in dark blue) show a significant excess of risk.\nProvinces with \\(P(r_i &gt; 1 \\mid \\mathbf{O}) &lt; 0.1\\) (in the lightest blue) show a significantly lower risk than the whole of Spain."
-  },
-  {
-    "objectID": "Chapter4_Example2.html#posterior-distribution-of-the-relative-risk-of-a-province",
-    "href": "Chapter4_Example2.html#posterior-distribution-of-the-relative-risk-of-a-province",
-    "title": "Example 4.2: Lung cancer mortality in Spain. Spatial models with R-INLA",
-    "section": "7.4 Posterior distribution of the relative risk of a province",
-    "text": "7.4 Posterior distribution of the relative risk of a province\nThe maps above summarize, for each province, the whole posterior distribution of its relative risk \\(r_i\\) with a single value: the posterior mean (map of relative risks) or the probability \\(P(r_i &gt; 1 \\mid \\mathbf{O})\\) (map of exceedance probabilities). As an example, we represent the posterior distribution of the relative risk of Navarre:\n\nid &lt;- which(Map$Prov==\"31\")    # Navarre (INE code 31)\n\nModel$summary.fitted.values[id,]\n\n                        mean         sd 0.025quant 0.5quant 0.975quant     mode\nfitted.Predictor.31 1.185972 0.09697302   1.008128 1.181653   1.388418 1.173123\n\n\n\n\n\n\n\nPosterior distribution of the relative risk of Navarre (BYM2 model). The dashed line shows the posterior mean, and the shaded area corresponds to the probability that the relative risk is greater than one.\n\n\n\n\n\n\n\n\n\n\nNoteInterpretation\n\n\n\n\nThe posterior mean of the relative risk of Navarre (dashed line) is 1.19, the value shown in the map of relative risks.\nThe shaded area to the right of \\(r_i = 1\\) (red line) is the posterior exceedance probability \\(P(r_i &gt; 1 \\mid \\mathbf{O}) =\\) 0.98, the value shown in the map of exceedance probabilities."
+    "objectID": "Chapter4_Exercise1.html#area-specific-temporal-evolution",
+    "href": "Chapter4_Exercise1.html#area-specific-temporal-evolution",
+    "title": "Exercise 4.1: Cancer mortality in Navarre. Spatial and spatio-temporal models by basic health zone",
+    "section": "5.5 Area-specific temporal evolution",
+    "text": "5.5 Area-specific temporal evolution\nRepresent the temporal evolution of the relative risks of the three ZBS highlighted before, with their 95% credible intervals and the SMRs.\n\nCompare the width of the credible intervals in the three ZBS. Why are they so different?"
   }
 ]

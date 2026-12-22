@@ -1,0 +1,462 @@
+---
+title: "Example 4.3: Lung cancer mortality in Spain. Spatio-temporal models with bigDM"
+author: "Aritz Adin and Tomás Goicoa"
+date: 2026-12-22
+date-format: "MMM/YYYY"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-copy: true
+    embed-resources: true
+resources:
+  - Chapter4_Example3.R
+execute:
+  warning: false
+  message: false
+---
+
+# Objectives
+
+In this example we will:
+
+- Compute the **expected cases** and **SMRs** of lung cancer mortality in females by province and year (1989--2024), and describe their temporal evolution.
+- Fit **spatio-temporal models** with the `bigDM` package: the **additive model** and the models with **Type I, II, III and IV interactions**.
+- Compare the models using the **DIC** and **WAIC** criteria.
+- Represent the **spatial pattern** and the **temporal trend** common to all provinces, and map the posterior **relative risks** and **exceedance probabilities** for several years.
+
+::: {.callout-tip title="R script"}
+You can download the R script with all the code of this example and follow it step by step in RStudio:
+
+{{< downloadthis scripts/Chapter4_Example3.R dname="Chapter4_Example3" label="Download the R script" icon="file-earmark-code" type="outline-success" >}}
+:::
+
+# Packages
+
+```{r}
+library(bigDM)
+library(dplyr)
+library(ggplot2)
+library(INLA)
+library(RColorBrewer)
+library(sf)
+library(tmap)
+```
+
+::: {.callout-note title="Installing R-INLA"}
+The `bigDM` package fits the models with `R-INLA`. See Example 4.2 for the installation instructions.
+:::
+
+# Description of the data
+
+We use the lung cancer mortality data of the previous examples, **for females and for the whole period 1989--2024**:
+
+```{r}
+load(url("https://raw.githubusercontent.com/aritz-adin/MUSIGT_2026-27/main/data/SpainPROV_LungCancer.Rdata"))
+
+LungCancer.F <- LungCancer |>
+  filter(Sex=="Females")
+```
+
+The reference rates are computed for each age group using **all the provinces and all the years** of the study period. Then, the expected cases and the SMRs are computed for each province and year:
+
+```{r}
+ref.rates <- LungCancer.F |>
+  group_by(Age.group) |>
+  summarise(R = sum(Deaths)/sum(Pop),
+            .groups = "drop")
+
+Data <- LungCancer.F |>
+  left_join(ref.rates, by = "Age.group") |>
+  group_by(Year, Prov) |>
+  summarise(O = sum(Deaths),
+            E = sum(R*Pop),
+            .groups = "drop") |>
+  mutate(SMR = O/E) |> 
+  arrange(Year, Prov)
+
+head(Data)
+```
+
+::: {.callout-important title="Why reference rates of the whole period?"}
+Since the reference rates are common to all the years, the total number of observed and expected cases coincide for the whole period, but not for each year. Therefore, the SMRs (and the relative risks $r_{it}$) are measured with respect to the whole of Spain **during the whole period**, and they also capture the **temporal evolution** of the risk. 
+:::
+
+## Temporal evolution of the SMRs
+
+We represent the SMRs of each province over time, highlighting three provinces:
+
+```{r, warning=FALSE}
+#| fig-cap: "Temporal evolution of the SMRs of lung cancer mortality in females by province (1989--2024)."
+#| fig-width: 8
+#| fig-height: 4
+highlight <- c("28" = "Madrid", "31" = "Navarra", "44" = "Teruel")
+colours <- c(Madrid = "blue", Navarra = "red", Teruel = "green4")
+
+Data.plot <- Data |>
+  mutate(Highlight = ifelse(Prov %in% names(highlight), highlight[Prov], NA))
+
+ggplot(Data.plot, aes(x = Year, y = SMR, group = Prov)) +
+  geom_line(colour = "grey75", linewidth = 0.4) +
+  geom_line(data = filter(Data.plot, !is.na(Highlight)),
+            aes(colour = Highlight), linewidth = 0.9) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  scale_y_log10() +
+  scale_colour_manual(values = colours) +
+  labs(x = "Year", y = "SMR (log scale)", colour = NULL) +
+  theme_bw()
+```
+
+::: {.callout-note title="Interpretation"}
+- Lung cancer mortality in females has **increased** markedly during the study period: the SMRs are below one at the beginning of the period and above one at the end.
+- The yearly SMRs are **very noisy**, especially in the provinces with small populations (such as Teruel).
+- It is not easy to tell from this plot whether all the provinces follow the same temporal trend. Spatio-temporal models will help us to answer this question.
+:::
+
+## Maps of the SMRs
+
+We map the SMRs for six years of the study period. Since the SMRs ranges from `r min(Data$SMR) |> round(1)` to `r max(Data$SMR) |> round(1)` we use wider cut points than in the previous examples (also symmetric on the log scale):
+
+```{r}
+#| fig-cap: "SMRs of lung cancer mortality in females for selected years."
+paleta <- brewer.pal(10, "RdYlGn")[10:1]
+breaks <- c(-Inf, 0.5, 0.67, 0.77, 0.91, 1, 1.1, 1.3, 1.5, 2, Inf)
+lab <- c("< 0.50", "[0.50, 0.67)", "[0.67, 0.77)", "[0.77, 0.91)", "[0.91, 1.00)",
+         "[1.00, 1.10)", "[1.10, 1.30)", "[1.30, 1.50)", "[1.50, 2.00)", "\u2265 2.00")
+
+t.min <- min(Data$Year)
+t.max <- max(Data$Year)
+
+Map.SMR <- SpainPROV |>
+  left_join(Data, by = "Prov") |>
+  filter(Year %in% seq(t.min, t.max, length.out=8))
+
+tm_shape(Map.SMR) +
+  tm_polygons(fill = "SMR",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE)) +
+  tm_facets_wrap(by = "Year", nrow = 3, ncol = 3)
+```
+::: {.callout-note title="Interpretation"}
+- The maps reflect the strong **increase** in mortality over time: compared with the average of the whole period, most provinces show lower mortality in the first years (SMRs below one) and higher mortality in the last years (SMRs above one).
+- The yearly SMRs show an irregular geographical pattern, partly due to random variability. Spatio-temporal models smooth these maps by borrowing information from neighbouring provinces and adjacent years.
+:::
+
+# Fitting spatio-temporal models with bigDM
+
+In all the models, the number of deaths in province $i$ and year $t$ follows a Poisson distribution, $O_{it} \mid r_{it} \sim \mbox{Poisson}(E_{it} \, r_{it})$, with
+$$\log r_{it} = \alpha + \xi_i + \gamma_t + \delta_{it}.$$
+We use a **BYM2** prior for the spatial effect $\xi_i$ and a **RW1** prior for the temporal effect $\gamma_t$. The models differ in the **space-time interaction** $\delta_{it}$:
+
+| Model | Interaction $\delta_{it}$ | `interaction` in `STCAR_INLA()` |
+|---|---|---|
+| Additive | No interaction ($\delta_{it}=0$) | `"none"` |
+| Type I | Independent in space and time | `"TypeI"` |
+| Type II | Structured in time (RW1 for each province) | `"TypeII"` |
+| Type III | Structured in space (iCAR for each year) | `"TypeIII"` |
+| Type IV | Structured in space and time | `"TypeIV"` |
+
+## The STCAR_INLA() function
+
+The function `STCAR_INLA()` of the `bigDM` package builds the neighbourhood structure, the formula and the identifiability constraints of the model, and fits it with `R-INLA`. For example, the model with Type IV interaction is fitted as:
+
+```{r}
+#| eval: false
+#| purl: false
+Model <- STCAR_INLA(carto=SpainPROV, data=Data,
+                    ID.area="Prov", ID.year="Year", O="O", E="E",
+                    spatial="BYM2", temporal="rw1", interaction="TypeIV",
+                    model="global", inla.mode="compact")
+```
+
+| Argument | Meaning |
+|---|---|
+| `carto` | `sf` object with the cartography of the areas |
+| `data` | Data frame with the observed and expected cases for each area and year |
+| `ID.area`, `ID.year` | Names of the variables with the area and year identifiers |
+| `O`, `E` | Names of the variables with the observed and expected cases |
+| `spatial` | Prior for the spatial effect: `"intrinsic"` (iCAR), `"BYM"`, `"BYM2"` or `"Leroux"` |
+| `temporal` | Prior for the temporal effect: `"rw1"` or `"rw2"` |
+| `interaction` | Type of space-time interaction: `"none"`, `"TypeI"`, ..., `"TypeIV"` |
+| `model` | `"global"` (usual model) or `"partition"` (scalable models for very large data sets) |
+
+::: {.callout-tip}
+- We do not need to compute the neighbourhood structure: `STCAR_INLA()` obtains it from `carto`, and connects the Balearic Islands to the mainland with the `connect_subgraphs()` function used in Example 4.2.
+- The priors for the hyperparameters are the same as in Example 4.2: uniform priors on the standard deviations, and a uniform prior on $(0,1)$ for $\phi$.
+- The data must be sorted by year and area (`arrange(Year, Prov)`); otherwise, `STCAR_INLA()` sorts them and shows a warning.
+- With `inla.mode = "compact"`, INLA uses a faster approximation (the Laplace method combined with a low-rank variational Bayes correction). The results are very similar to those of the default `"classic"` mode, and the computing time is considerably reduced.
+:::
+
+## Model fitting
+
+We fit the five models with a single call to `lapply()`:
+
+```{r}
+#| output: false
+interactions <- c(Additive = "none",
+                  TypeI    = "TypeI",
+                  TypeII   = "TypeII",
+                  TypeIII  = "TypeIII",
+                  TypeIV   = "TypeIV")
+
+Models <- lapply(interactions, function(x) {
+  STCAR_INLA(carto=SpainPROV, data=as.data.frame(Data),
+             ID.area="Prov", ID.year="Year", O="O", E="E",
+             spatial="BYM2", temporal="rw1",
+             interaction=x,
+             model="global", inla.mode="compact")
+})
+```
+
+The output of `STCAR_INLA()` is an `inla` object, so the results are obtained as in Example 4.2.
+
+# Model comparison
+
+```{r}
+Comparison <- data.frame(pD    = sapply(Models, function(x) x$dic$p.eff),
+                         DIC   = sapply(Models, function(x) x$dic$dic),
+                         WAIC  = sapply(Models, function(x) x$waic$waic))
+
+Comparison |>
+  mutate(across(c(pD, DIC, WAIC), \(x) round(x, 2)))
+```
+
+```{r}
+#| echo: false
+#| purl: false
+best.DIC  <- rownames(Comparison)[which.min(Comparison$DIC)]
+best.WAIC <- rownames(Comparison)[which.min(Comparison$WAIC)]
+best <- rownames(Comparison)[which.min(Comparison$DIC)]
+```
+
+::: {.callout-note title="Interpretation"}
+- The model with the lowest DIC is the `r best.DIC` model, and the model with the lowest WAIC is the `r best.WAIC` model.
+- The additive model has the highest values of DIC and WAIC: the provinces do **not** share the same temporal trend, and an interaction term is needed.
+:::
+
+In the rest of the example we use the model with the lowest DIC, i.e., `r best` interaction model.
+
+# Results of the selected model
+
+```{r}
+Model <- Models$TypeIV
+```
+
+## Hyperparameters
+
+```{r}
+Model$summary.hyperpar |> round(3)
+```
+
+::: {.callout-note title="Interpretation"}
+- `Precision for ID.area` and `Phi for ID.area` are the precision $\tau_\xi$ and the mixing parameter $\phi$ of the BYM2 spatial effect.
+- `Precision for ID.year` is the precision $\tau_\gamma$ of the RW1 temporal effect: the larger its value, the smoother the temporal trend.
+- `Precision for ID.area.year` is the precision $\tau_\delta$ of the space-time interaction (not available in the additive model).
+:::
+
+## Spatial pattern and temporal trend
+
+The posterior distributions of the random effects are stored in `marginals.random`. The spatial effects $\xi_i$ are in `ID.area` and the temporal effects $\gamma_t$ in `ID.year`. To interpret them on the scale of the risks, we compute the posterior means of $\exp(\xi_i)$ and $\exp(\gamma_t)$ with the functions `inla.tmarginal()` (transforms a marginal distribution):
+
+```{r}
+S <- length(unique(Data$Prov))
+
+## Spatial pattern exp(xi_i) ##
+## (the BYM2 random effect has 2S elements; the first S correspond to xi_i)
+Spatial.marg <- lapply(Model$marginals.random$ID.area[1:S],
+                       function(x) inla.tmarginal(exp, x))
+
+Spatial <- data.frame(Prov        = unique(Model$.args$data$Area),
+                      post.median = sapply(Spatial.marg, function(x) inla.qmarginal(0.5, x)),
+                      post.prob   = sapply(Spatial.marg, function(x) 1-inla.pmarginal(1, x)))
+
+## Temporal trend exp(gamma_t) ##
+Temporal.marg <- lapply(Model$marginals.random$ID.year,
+                        function(x) inla.tmarginal(exp, x))
+
+Temporal <- data.frame(Year        = as.numeric(unique(Model$.args$data$Year)),
+                       post.median = sapply(Temporal.marg, function(x) inla.qmarginal(0.5, x)),
+                       post.q1     = sapply(Temporal.marg, function(x) inla.qmarginal(0.025, x)),
+                       post.q2     = sapply(Temporal.marg, function(x) inla.qmarginal(0.975, x)))
+```
+
+```{r}
+#| fig-cap: "Posterior medians of the spatial pattern $\\exp(\\xi_i)$ common to all years (left) and posterior exceedance probabilities $P(\\exp(\\xi_i) > 1 \\mid \\mathbf{O})$ (right)."
+#| fig-width: 9
+#| fig-height: 4
+
+Map.spatial <- SpainPROV |>
+  left_join(Spatial, by = "Prov")
+
+tm_shape(Map.spatial) +
+  tm_polygons(fill = c("post.median", "post.prob"),
+              fill.free = TRUE,
+              fill.scale = list(tm_scale_intervals(
+                                breaks = c(-Inf,0.77,0.83,0.91,1,1.1,1.2,1.3,Inf),
+                                values = brewer.pal(8, "RdYlGn")[8:1],
+                                labels = c("< 0.77", "[0.77, 0.83)", "[0.83, 0.91)", "[0.91, 1.00)",
+                                           "[1.00, 1.10)", "[1.10, 1.20)", "[1.20, 1.30)", "\u2265 1.30")),
+                                tm_scale_intervals(
+                                  breaks = c(0, 0.1, 0.2, 0.8, 0.9, 1),
+                                  values = brewer.pal(5, "Blues"),
+                                  labels = c("[0, 0.1)", "[0.1, 0.2)", "[0.2, 0.8)", "[0.8, 0.9)", "[0.9, 1]"))),
+              fill.legend = list(tm_legend(title = "exp(xi)", reverse = TRUE,
+                                           position = tm_pos_in("right", "bottom"),
+                                           frame = FALSE,
+                                           title.size = 0.35,
+                                           text.size = 0.4),
+                                 tm_legend(title = "Prob", reverse = TRUE,
+                                           position = tm_pos_in("right", "bottom"),
+                                           frame = FALSE,
+                                           title.size = 0.8,
+                                           text.size = 0.4))) +
+  tm_layout(panel.labels = c("Spatial pattern", "Exceedance probabilities"))
+```
+
+```{r}
+#| echo: false
+#| purl: false
+tmap_save(tmap_last(),
+          filename = "../Teoria/Chapter4_DiseaseMapping/figuras/Spain_ST_spatial.png",
+          width = 9, height = 4, dpi = 300)
+```
+
+```{r}
+#| fig-cap: "Posterior medians of the temporal trend $\\exp(\\gamma_t)$ common to all provinces, with 95% credible intervals."
+#| fig-width: 6
+#| fig-height: 4
+ggplot(Temporal, aes(x = Year, y = post.median)) +
+  geom_ribbon(aes(ymin = post.q1, ymax = post.q2), fill = "#1f4e79", alpha = 0.2) +
+  geom_line(linewidth = 1, colour = "#1f4e79") +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  ylim(0,2) + 
+  labs(x = "Year", y = expression(exp(gamma[t]))) +
+  theme_bw()
+```
+
+::: {.callout-note title="Interpretation"}
+- The **spatial pattern** shows which provinces have a higher (red) or lower (green) risk than the whole of Spain, on average over the whole period.
+- The **exceedance probabilities** $P(\exp(\xi_i) > 1 \mid \mathbf{O})$ identify the provinces with a significant excess of risk over the whole period (in dark blue). Note that they refer to the spatial pattern common to all years, not to a particular year.
+- The **temporal trend** shows how the risk of the whole of Spain has evolved.
+- In an additive model, the risk of each province would simply be the product of both patterns (times $\exp(\alpha)$). The interaction term allows each province to depart from this product, as shown in the next sections.
+:::
+
+## Relative risks
+
+The posterior summaries of the relative risks $r_{it}$ are stored in `summary.fitted.values`. We also compute the posterior exceedance probabilities $P(r_{it} > 1 \mid \mathbf{O})$:
+
+```{r}
+Results <- Data |> 
+  mutate(RR = Model$summary.fitted.values$`0.5quant`,
+         Prob = 1-Model$summary.fitted.values$`1cdf`)
+```
+
+```{r}
+#| fig-cap: "Posterior medians of the relative risks of lung cancer mortality in females for selected years."
+Map.years <- SpainPROV |>
+  left_join(Results, by = "Prov") |>
+  filter(Year %in% seq(t.min, t.max, length.out=8))
+
+paleta <- brewer.pal(8, "RdYlGn")[8:1]
+breaks <- c(-Inf, 0.77, 0.83, 0.91, 1, 1.1, 1.2, 1.3, Inf)
+lab <- c("< 0.77", "[0.77, 0.83)", "[0.83, 0.91)", "[0.91, 1.00)", "[1.00, 1.10)", "[1.10, 1.20)", "[1.20, 1.30)", "\u2265 1.30")
+
+tm_shape(Map.years) +
+  tm_polygons(fill = "RR",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "RR", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE)) +
+  tm_facets_wrap(by = "Year", nrow = 3, ncol = 3)
+```
+## Posterior exceedance probabilities
+
+```{r}
+#| fig-cap: "Posterior exceedance probabilities $P(r_{it} > 1 \\mid \\mathbf{O})$ for selected years."
+paleta <- brewer.pal(5, "Blues")
+breaks <- c(0, 0.1, 0.2, 0.8, 0.9, 1)
+lab <- c("[0, 0.1)", "[0.1, 0.2)", "[0.2, 0.8)", "[0.8, 0.9)", "[0.9, 1]")
+
+tm_shape(Map.years) +
+  tm_polygons(fill = "Prob",
+              fill.scale = tm_scale_intervals(breaks = breaks,
+                                              values = paleta,
+                                              labels = lab),
+              fill.legend = tm_legend(title = "Prob", reverse = TRUE,
+                                      position = tm_pos_out("right", "center"),
+                                      frame = FALSE)) +
+  tm_facets_wrap(by = "Year", nrow = 3, ncol = 3)
+```
+
+::: {.callout-note title="Interpretation"}
+- Compared with the maps of the SMRs, the relative risks show a much **smoother** geographical pattern, in which the random variability has been removed.
+- The exceedance probabilities take into account the **uncertainty** of the estimates: by the end of the period, most provinces show a significant excess of risk ($P(r_{it} > 1 \mid \mathbf{O}) > 0.9$) with respect to the average of the whole period.
+- The geographical pattern of the risk **changes over time**: the provinces with the highest risks are not the same at the beginning and at the end of the period. This is only possible in models with space-time interaction.
+:::
+
+
+## Area-specific temporal evolution
+
+Finally, we represent the temporal evolution of the relative risks of each province, together with their 95% credible intervals and the observed SMRs. We first add the credible intervals and the names of the provinces to the `Results` data frame:
+
+```{r}
+RR.evolution <- Results |>
+  mutate(RR.q1 = Model$summary.fitted.values$`0.025quant`,
+         RR.q2 = Model$summary.fitted.values$`0.975quant`) |>
+  filter(Prov %in% names(highlight)) |>
+  mutate(Name = factor(highlight[Prov], levels = highlight)) |>
+  arrange(Prov, Year)
+```
+
+```{r}
+#| fig-cap: "Posterior medians of the relative risks with 95% credible intervals (shaded area), and SMRs, for three provinces. Lung cancer mortality in females, 1989--2024."
+#| fig-width: 10
+#| fig-height: 3.5
+ggplot(RR.evolution, aes(x = Year)) +
+  geom_ribbon(aes(ymin = RR.q1, ymax = RR.q2), fill = "#1f4e79", alpha = 0.2) +
+  geom_line(aes(y = SMR, colour = "SMR"), linewidth = 0.5) +
+  geom_line(aes(y = RR, colour = "Relative risk"), linewidth = 0.8) +
+  geom_hline(yintercept = 1, linetype = "dashed") +
+  scale_colour_manual(values = c("Relative risk" = "#1f4e79", "SMR" = "red")) +
+  facet_wrap(~ Name, ncol = 3) +
+  labs(x = "Year", y = "Relative risk", colour = NULL) +
+  theme_bw() +
+  theme(legend.position = "top")
+```
+
+::: {.callout-note title="Interpretation"}
+- The estimated relative risks follow a **smooth temporal evolution**, while the SMRs fluctuate from year to year. The fluctuations are much larger in Teruel, a province with a small population, than in Madrid.
+- For the same reason, the credible intervals are much **wider in Teruel**, where the estimates are more uncertain. In Madrid, with many expected cases, the relative risks are very close to the SMRs and the intervals are narrow.
+- The three provinces do **not** follow parallel trends: the pace of the increase in mortality differs between them, which is captured by the space-time interaction.
+:::
+
+# Summary of the workflow
+
+| Step | Function | Result |
+|---|---|---|
+| Expected cases and SMRs | `group_by()` + `summarise()` | $O_{it}$, $E_{it}$, $\mbox{SMR}_{it}$ |
+| Descriptive analysis | `ggplot()`, `tm_facets_wrap()` | Temporal evolution and maps of the SMRs |
+| Model fitting | `bigDM::STCAR_INLA(..., interaction = ...)` | Additive and Type I--IV models |
+| Model comparison | `$dic$dic`, `$waic$waic` | DIC and WAIC |
+| Spatial pattern and temporal trend | `$marginals.random`, `inla.tmarginal()`, `inla.qmarginal()`, `inla.pmarginal()` | Posterior medians of $\exp(\xi_i)$ and $\exp(\gamma_t)$, and $P(\exp(\xi_i) > 1 \mid \mathbf{O})$ |
+| Relative risks | `$summary.fitted.values` | Posterior means and 95% credible intervals of $r_{it}$ |
+| Exceedance probabilities | `inla.pmarginal()` | $P(r_{it} > 1 \mid \mathbf{O})$ |
+
+
+# Exercise
+
+Repeat the whole analysis of this example for **males**, and compare the results with those obtained for females:
+
+1. Filter the data for males (`Sex == "Males"`), and compute the reference rates, the expected cases and the SMRs by province and year.
+2. Represent the temporal evolution of the SMRs by province, highlighting Navarra, Madrid and Teruel, and map the SMRs for the selected years.
+3. Fit the additive model and the models with Type I, II, III and IV interactions using `STCAR_INLA()`, and compare them using the DIC and WAIC. Which model would you select?
+4. For the selected model, represent the spatial pattern $\exp(\xi_i)$, the posterior probabilities $P(\exp(\xi_i) > 1 \mid \mathbf{O})$, and the temporal trend $\exp(\gamma_t)$.
+5. Map the posterior relative risks and the exceedance probabilities $P(r_{it} > 1 \mid \mathbf{O})$ for the same years.
+6. Plot the temporal evolution of the relative risks of Navarra, Madrid and Teruel, with their 95% credible intervals and the SMRs.

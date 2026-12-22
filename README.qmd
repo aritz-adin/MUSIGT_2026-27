@@ -48,6 +48,13 @@ Máster en Sistemas de Información Geográfica y Teledetección · Academic yea
 |---|-------|
 | 📘 [Example 4.1](./Chapter4_Example1.html) | Lung cancer mortality in Spain: crude rates, expected cases and SMRs |
 | 📘 [Example 4.2](./Chapter4_Example2.html) | Lung cancer mortality in Spain: spatial models with R-INLA |
+| 📘 [Example 4.3](./Chapter4_Example3.html) | Lung cancer mortality in Spain: spatio-temporal models with bigDM |
+
+**Exercises** (to be solved by the students)
+
+|   | Description |
+|---|-------|
+| ✏️ [Exercise 4.1](./Chapter4_Exercise1.html) | Cancer mortality in Navarre: spatial and spatio-temporal models by basic health zone |
 
 ---
 
